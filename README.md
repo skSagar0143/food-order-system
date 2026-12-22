@@ -71,9 +71,9 @@ Vite listens on port 3001 and proxies API calls to port 8080.
 
 ## Remaining development / integration work
 
-- Configure Firebase service-account credentials and register mobile/web FCM device tokens through the authenticated push-subscription API.
-- Complete real provider sandbox and end-to-end acceptance checks; external account credentials and client-side FCM token acquisition must be supplied by the deployer.
-- Configure and verify real provider accounts (Razorpay, SMTP, Twilio, Cloudinary and maps).
+- Supply deployment credentials and provider configuration: Google/GitHub OAuth client IDs, Firebase Admin service-account JSON plus web/VAPID settings, Razorpay keys/webhook secret, SMTP, Twilio, Cloudinary and maps.
+- Native mobile clients (if shipped separately) must obtain their own FCM device tokens and register them through the authenticated push-subscription API; the React web client already includes browser token registration.
+- Complete real-provider sandbox and end-to-end acceptance checks after credentials are configured.
 - Confirm operational policies such as driver payout ratio, refund policy, notification consent and retention before production.
 
 ## Testing and release readiness
