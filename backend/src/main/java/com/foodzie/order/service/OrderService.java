@@ -80,6 +80,20 @@ public class OrderService {
  public Page<OrderResponse> restaurantOrders(String restaurantId,Pageable pageable){
   return orders.findAllByRestaurantIdOrderByCreatedAtDesc(restaurantId,pageable).map(o->response(o,null));
  }
+ @Transactional
+ public OrderResponse restaurantDecision(String email,String orderId,boolean accepted,String reason,Integer estimatedPrepTimeMinutes){
+  var user=users.findByEmailIgnoreCaseAndDeletedAtIsNull(email).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User not found"));
+  FoodOrder order=orders.findById(orderId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Order not found"));
+  var restaurant=restaurants.findById(order.getRestaurantId()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Restaurant not found"));
+  if(!restaurant.getOwnerUserId().equals(user.getId())&&!user.getRole().name().equals("ROLE_ADMIN"))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Not your restaurant order");
+  if(!"PENDING".equals(order.getStatus()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Order is no longer awaiting restaurant decision");
+  order.setStatus(accepted?"ACCEPTED":"CANCELLED");
+  if(!accepted&&reason!=null)order.setNotes(reason);
+  if(accepted&&estimatedPrepTimeMinutes!=null&& (estimatedPrepTimeMinutes<5||estimatedPrepTimeMinutes>180))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Preparation time must be between 5 and 180 minutes");
+  FoodOrder saved=orders.save(order);
+  events.publishEvent(new OrderLifecycleEvent(saved.getId(),saved.getUserId(),saved.getRestaurantId(),saved.getStatus(),saved.getTotalAmount(),java.time.Instant.now()));
+  return response(saved,email);
+ }
  private OrderResponse response(FoodOrder o,String email){
   var items=o.getItems().stream().map(i->new OrderItemResponse(i.getMenuItemId(),i.getItemName(),i.getQuantity(),i.getPriceAtPurchase())).toList();
   return new OrderResponse(o.getId(),o.getId(),o.getRestaurantId(),email,o.getStatus(),o.getTotalAmount(),o.getCurrency(),items,o.getCreatedAt());
