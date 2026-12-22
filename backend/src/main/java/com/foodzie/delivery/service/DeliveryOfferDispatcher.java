@@ -5,6 +5,7 @@ import com.foodzie.order.event.OrderLifecycleEvent;
 import com.foodzie.order.repository.FoodOrderRepository;
 import com.foodzie.restaurant.repository.RestaurantRepository;
 import com.foodzie.user.repository.UserAddressRepository;
+import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -32,6 +33,8 @@ public class DeliveryOfferDispatcher {
    try{
     String[] parts=raw.split(",");double lat=Double.parseDouble(parts[0]),lon=Double.parseDouble(parts[1]);
     if(distanceKm(lat,lon,pickupLat,pickupLon)>5.0)continue;
+    if(Boolean.TRUE.equals(redis.hasKey("delivery:declined:"+order.getId()+":"+driver.getId())))continue;
+    redis.opsForValue().set("delivery:offer:"+order.getId()+":"+driver.getId(),"1",Duration.ofSeconds(30));
     streams.publish(driver.getId(),new DeliveryOffer(order.getId(),restaurant.getId(),restaurant.getName(),restaurant.getAddressText(),address.getAddressLine(),order.getDeliveryFee(),30));
    }catch(Exception ex){log.debug("Ignoring malformed live location for driver {}",driver.getId());}
   }

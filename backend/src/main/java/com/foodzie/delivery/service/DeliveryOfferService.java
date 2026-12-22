@@ -25,10 +25,12 @@ public class DeliveryOfferService {
   var driver=drivers.findById(driverId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Driver not found"));
   if(!driver.getUserId().equals(user.getId()))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Driver profile does not belong to this user");
   if(!"APPROVED".equals(driver.getKycStatus())||!"IDLE".equals(driver.getCurrentStatus()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Driver is not available");
-  var order=orders.findById(orderId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Order not found"));
+  String offerKey="delivery:offer:"+orderId+":"+driverId;
+  if(!Boolean.TRUE.equals(redis.hasKey(offerKey)))throw new ResponseStatusException(HttpStatus.CONFLICT,"This delivery offer has expired or was not assigned to you");
+  var order=orders.findByIdForUpdate(orderId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Order not found"));
   if(!"READY_FOR_PICKUP".equals(order.getStatus())||order.getDriverUserId()!=null)throw new ResponseStatusException(HttpStatus.CONFLICT,"Delivery offer is no longer available");
   order.setDriverUserId(user.getId());order.setStatus("OUT_FOR_DELIVERY");driver.setCurrentStatus("DELIVERING");
-  orders.save(order);drivers.save(driver);
+  orders.save(order);drivers.save(driver);redis.delete(offerKey);
   events.publishEvent(new OrderLifecycleEvent(order.getId(),order.getUserId(),order.getRestaurantId(),order.getStatus(),order.getTotalAmount(),Instant.now()));
  }
  public void decline(String email,String orderId,String driverId){

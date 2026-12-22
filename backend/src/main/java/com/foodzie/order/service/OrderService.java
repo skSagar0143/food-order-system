@@ -35,6 +35,7 @@ public class OrderService {
  public OrderResponse create(String email,CreateOrderRequest request){
   var user=users.findByEmailIgnoreCaseAndDeletedAtIsNull(email).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User not found"));
   var restaurant=restaurants.findById(request.restaurantId()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Restaurant not found"));
+  if(!"OPEN".equals(restaurant.getStatus()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Restaurant is currently closed");
   addresses.findByIdAndUserId(request.deliveryAddressId(),user.getId()).orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Delivery address does not belong to this user"));
   if(request.items()==null||request.items().isEmpty())throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Order must contain at least one item");
   List<OrderItem> items=new ArrayList<>();BigDecimal subtotal=BigDecimal.ZERO;
@@ -91,7 +92,11 @@ public class OrderService {
   return response(saved,null);
  }
  @Transactional(readOnly=true)
- public Page<OrderResponse> restaurantOrders(String restaurantId,Pageable pageable){
+ public Page<OrderResponse> restaurantOrders(String email,String restaurantId,Pageable pageable){
+  var user=users.findByEmailIgnoreCaseAndDeletedAtIsNull(email).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User not found"));
+  var restaurant=restaurants.findById(restaurantId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Restaurant not found"));
+  boolean admin="ROLE_ADMIN".equals(user.getRole().name());
+  if(!admin&&!restaurant.getOwnerUserId().equals(user.getId()))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"You cannot view orders for this restaurant");
   return orders.findAllByRestaurantIdOrderByCreatedAtDesc(restaurantId,pageable).map(o->response(o,null));
  }
  @Transactional
