@@ -63,7 +63,7 @@ Vite listens on port 3001 and proxies API calls to port 8080.
 - Customer profile/addresses, cart and order workflows.
 - Razorpay payment initiation/webhook plus admin refund and refund-reconciliation APIs.
 - Redis driver location, driver offers/status, WebSocket tracking, driver history and earnings.
-- Kafka order lifecycle events, in-app notification persistence, SMTP email, optional Twilio SMS and Firebase Cloud Messaging push delivery.
+- Kafka order lifecycle events, in-app notification persistence, SMTP email, optional Twilio SMS and Firebase Cloud Messaging push delivery (browser opt-in and device-token registration).
 - MySQL order-history-based restaurant recommendations.
 - Restaurant menu CSV import/export with row validation and all-or-nothing imports; super-admin CSV bulk user and restaurant provisioning.
 - Admin analytics, authentication audit logs and bootstrap admin provisioning.

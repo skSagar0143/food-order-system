@@ -109,3 +109,8 @@ twilio:
 firebase:
   credentials-path: ${FIREBASE_CREDENTIALS_PATH:}
   project-id: ${FIREBASE_PROJECT_ID:}
+  web-api-key: ${FIREBASE_WEB_API_KEY:}
+  web-auth-domain: ${FIREBASE_WEB_AUTH_DOMAIN:}
+  web-project-id: ${FIREBASE_WEB_PROJECT_ID:}
+  web-app-id: ${FIREBASE_WEB_APP_ID:}
+  vapid-key: ${FIREBASE_VAPID_KEY:}

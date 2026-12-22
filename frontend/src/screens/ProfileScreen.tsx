@@ -7,6 +7,7 @@ import { fetchUserOrders, type RestaurantOrder } from '../services/orderService'
 import { getRestaurantDetails, type RestaurantResponse } from '../services/restaurantService';
 import { logout } from '../services/authService';
 import { disableMfa, enableMfa, fetchMfaStatus, setupMfa, type MfaSetup } from '../services/securityService';
+import { disableBrowserPush, enableBrowserPush } from '../services/pushSubscriptionService';
 import './ProfileScreen.css';
 
 type ActiveTab = 'orders' | 'addresses' | 'edit' | 'security';
@@ -51,6 +52,9 @@ const ProfileScreen: React.FC = () => {
   const [mfaCode, setMfaCode] = useState('');
   const [mfaBusy, setMfaBusy] = useState(false);
   const [mfaMessage, setMfaMessage] = useState<string | null>(null);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMessage, setPushMessage] = useState<string | null>(null);
 
   // Initial profile load
   useEffect(() => {
@@ -539,6 +543,27 @@ const ProfileScreen: React.FC = () => {
                   }}>Verify and enable MFA</button>
                 </div>
               )}
+              <section style={{ marginTop: 28, paddingTop: 20, borderTop: '1px solid #e5e7eb' }}>
+                <h3>Browser push notifications</h3>
+                <p>Receive order updates when Foodzie is running in the background. Firebase web messaging must be configured by the administrator.</p>
+                {pushMessage && <p role="status">{pushMessage}</p>}
+                {!pushEnabled ? (
+                  <button className="profile-form__submit" disabled={pushBusy} onClick={async () => {
+                    setPushBusy(true); setPushMessage(null);
+                    try { await enableBrowserPush(); setPushEnabled(true); setPushMessage('Browser push notifications are enabled.'); }
+                    catch (error) { setPushMessage(error instanceof Error ? error.message : 'Could not enable push notifications'); }
+                    finally { setPushBusy(false); }
+                  }}>{pushBusy ? 'Enabling…' : 'Enable browser notifications'}</button>
+                ) : (
+                  <button className="profile-form__submit" disabled={pushBusy} onClick={async () => {
+                    setPushBusy(true); setPushMessage(null);
+                    try { await disableBrowserPush(); setPushEnabled(false); setPushMessage('Browser push notifications are disabled.'); }
+                    catch (error) { setPushMessage(error instanceof Error ? error.message : 'Could not disable push notifications'); }
+                    finally { setPushBusy(false); }
+                  }}>{pushBusy ? 'Disabling…' : 'Disable browser notifications'}</button>
+                )}
+              </section>
+
               {mfaEnabled && (
                 <div style={{ marginTop: 16, display: 'grid', gap: 12 }}>
                   <label htmlFor="mfa-disable-code">Enter a current authenticator code to disable MFA</label>
