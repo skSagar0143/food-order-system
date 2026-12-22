@@ -30,14 +30,14 @@ public class PaymentService {
   var user=users.findByEmailIgnoreCaseAndDeletedAtIsNull(email).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User not found"));
   var order=orders.findById(orderId).filter(o->o.getUserId().equals(user.getId())).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Order not found"));
   Payment payment=payments.findByOrderId(orderId).orElseGet(()->payments.save(Payment.builder().orderId(orderId).userId(user.getId()).amount(order.getTotalAmount()).currency(order.getCurrency()).status("CREATED").build()));
-  if(payment.getGatewayOrderId()!=null)return new InitiatePaymentResponse(payment.getGatewayOrderId(),payment.getAmount(),payment.getCurrency(),keyId);
+  if(payment.getGatewayOrderId()!=null)return new InitiatePaymentResponse(orderId,payment.getGatewayOrderId(),keyId,payment.getAmount(),payment.getCurrency(),email);
   RazorpayClient client=razorpayProvider.getIfAvailable();
   if(client==null||keyId.isBlank())throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Online payments are not configured. Set Razorpay credentials.");
   try{
    JSONObject request=new JSONObject(Map.of("amount",payment.getAmount().movePointRight(2).intValueExact(),"currency",payment.getCurrency(),"receipt","foodzie_"+orderId));
    com.razorpay.Order rzOrder=client.orders.create(request);
    payment.setGatewayOrderId(rzOrder.get("id"));payment.setStatus("PENDING");payments.save(payment);
-   return new InitiatePaymentResponse(payment.getGatewayOrderId(),payment.getAmount(),payment.getCurrency(),keyId);
+   return new InitiatePaymentResponse(orderId,payment.getGatewayOrderId(),keyId,payment.getAmount(),payment.getCurrency(),email);
   }catch(Exception e){log.error("Razorpay order creation failed for order {}",orderId,e);throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"Payment gateway could not create an order");}
  }
  @Transactional
