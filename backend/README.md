@@ -16,13 +16,12 @@ cd backend
 docker compose up -d mysql redis
 ```
 
-Set environment variables (use a secure JWT secret):
+Set the database, Redis, and Kafka environment variables. For local development, the application supplies a clearly marked fallback JWT secret; override it with a random secret of at least 32 bytes when desired:
 
 ```cmd
 set DB_URL=jdbc:mysql://localhost:3306/food_order_system?createDatabaseIfNotExist=true^&useSSL=false^&allowPublicKeyRetrieval=true^&serverTimezone=UTC
 set DB_USERNAME=root
 set DB_PASSWORD=root
-set JWT_SECRET=replace-this-with-a-random-secret-of-at-least-32-bytes
 set KAFKA_BOOTSTRAP_SERVERS=localhost:9092
 set REDIS_HOST=localhost
 set REDIS_PORT=6379
