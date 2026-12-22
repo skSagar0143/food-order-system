@@ -84,10 +84,11 @@ The Vite development server listens on port `3001` and proxies `/api` and OAuth 
 - Order creation, order history/detail, restaurant order listing and status transitions.
 - Razorpay payment initiation/webhook integration (credentials are optional until payment is configured).
 - Redis-backed short-lived driver location, driver profile/status and admin KYC/role management.
+- Driver delivery history and earnings summary APIs; completed-delivery events create idempotent history/payout records, and accepted offers increment active-delivery counts.
 - MySQL-backed restaurant search by name/menu and distance.
 - Kafka order lifecycle event publication and notification persistence.
 - Existing React screens, styles, API clients, Vite setup and food-image assets.
 
 ## Remaining migration work
 
-The remaining work is now concentrated on delivery history/earnings and recovery flows, full MFA/OAuth support, notification delivery channels (email/SMS/push), multi-instance WebSocket/SSE fan-out, recommendation and analytics/bulk-import features, and end-to-end tests. Restaurant and driver SSE streams, Redis-based nearby-driver offers, WebSocket tracking, Cloudinary uploads and reverse geocoding are present but still need real-account integration testing. The imported frontend is retained, but every UI flow must be tested against the monolith before the conversion can be called complete.
+The remaining work includes MFA enrollment/verification, Google/GitHub OAuth callback handling, real email/SMS/push notification providers, multi-instance WebSocket/SSE fan-out, recommendation and analytics/bulk-import features, payment refund/reconciliation flows, and end-to-end tests. Driver earnings currently use a configurable delivery-fee share (`app.delivery.driver-payout-ratio`, default `0.80`); confirm the commercial payout policy before production. Restaurant and driver SSE streams, Redis-based nearby-driver offers, WebSocket tracking, Cloudinary uploads and reverse geocoding are present but still need real-account integration testing. The imported frontend is retained, but every UI flow must be tested against the monolith before the conversion can be called complete.
