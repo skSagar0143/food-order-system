@@ -30,6 +30,14 @@ public class DriverService {
   var driver=drivers.findByUserId(user.getId()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Driver profile not found"));
   return response(driver,user);
  }
+ @Transactional(readOnly=true)
+ public DriverResponse getDriver(String email,String driverId){
+  var caller=user(email);
+  var driver=drivers.findById(driverId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Driver not found"));
+  if(!driver.getUserId().equals(caller.getId())&&!caller.getRole().name().equals("ROLE_ADMIN"))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Not your driver profile");
+  var owner=users.findById(driver.getUserId()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Driver user not found"));
+  return response(driver,owner);
+ }
  @Transactional
  public DriverResponse updateStatus(String email,String driverId,String status){
   var user=user(email);
@@ -48,6 +56,7 @@ public class DriverService {
   redis.expire(key,Duration.ofMinutes(2));
   redis.opsForValue().set("driver:location:"+driver.getId(),latitude+","+longitude+","+Instant.now(),Duration.ofMinutes(2));
   if(cityZone!=null)driver.setCityZone(cityZone);
+  drivers.save(driver);
  }
  private com.foodzie.auth.domain.UserAccount user(String email){return users.findByEmailIgnoreCaseAndDeletedAtIsNull(email).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User not found"));}
  private DriverResponse response(DeliveryPartner d,com.foodzie.auth.domain.UserAccount u){return new DriverResponse(d.getId(),u.getFullName(),u.getPhoneNumber(),u.getEmail(),d.getVehicleType(),d.getKycStatus(),d.getCurrentStatus(),d.getCityZone(),d.getCreatedAt());}

@@ -21,6 +21,7 @@ public class AdminBootstrap implements ApplicationRunner {
   if(email.isBlank()||username.isBlank()||password.isBlank())return;
   if(password.length()<12)throw new IllegalStateException("BOOTSTRAP_ADMIN_PASSWORD must contain at least 12 characters");
   if(users.existsByEmailIgnoreCase(email))return;
+  if(users.existsByUsernameIgnoreCase(username))throw new IllegalStateException("BOOTSTRAP_ADMIN_USERNAME is already in use");
   users.save(UserAccount.builder().email(email.trim().toLowerCase()).username(username.trim()).fullName("System Administrator")
    .passwordHash(encoder.encode(password)).role(UserRole.ROLE_ADMIN).status(UserStatus.ACTIVE).emailVerified(true).build());
   log.warn("Initial administrator account created from environment configuration; remove bootstrap credentials from runtime after first setup.");
