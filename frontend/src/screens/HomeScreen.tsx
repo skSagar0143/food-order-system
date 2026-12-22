@@ -4,6 +4,7 @@ import HomeSideDrawer from '../components/home/HomeSideDrawer';
 import { useLocation } from '../context/LocationContext';
 import { useCart } from '../context/CartContext';
 import { fetchNearbyRestaurants, searchRestaurants } from '../services/searchService';
+import { fetchRecommendations, type RestaurantRecommendation } from '../services/recommendationService';
 import { fetchCurrentUser, type UserProfile } from '../services/userService';
 import {
   CATEGORY_IMAGES,
@@ -24,6 +25,7 @@ const HomeScreen: React.FC = () => {
   const [user,         setUser]         = useState<UserProfile | null>(null);
   const [userLoading,  setUserLoading]  = useState(true);
   const [restaurants,  setRestaurants]  = useState<ProcessedRestaurant[]>([]);
+  const [recommendations, setRecommendations] = useState<RestaurantRecommendation[]>([]);
   const [restLoading,  setRestLoading]  = useState(false);
   const [restError,    setRestError]    = useState<string | null>(null);
   const [searchQuery,  setSearchQuery]  = useState('');
@@ -37,6 +39,18 @@ const HomeScreen: React.FC = () => {
       .then(setUser)
       .catch(() => setUser(null))
       .finally(() => setUserLoading(false));
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchRecommendations(6)
+      .then((items) => {
+        if (!cancelled) setRecommendations(items);
+      })
+      .catch(() => {
+        // Recommendations are optional; the nearby restaurant feed remains available.
+      });
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -212,6 +226,45 @@ const HomeScreen: React.FC = () => {
           ))}
         </div>
       </section>
+
+      <hr className="hf-section-break" />
+
+      {/* ── Personalized recommendations ── */}
+      {recommendations.length > 0 && (
+        <section className="hf-restaurants" aria-labelledby="hf-recommendations-heading">
+          <h2 id="hf-recommendations-heading" className="hf-restaurants__title">Recommended for you</h2>
+          <div className="hf-restaurants__grid">
+            {recommendations.map((restaurant) => (
+              <article
+                key={restaurant.restaurantId}
+                className="hf-card"
+                onClick={() => navigate(`/restaurant/${restaurant.restaurantId}`)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') navigate(`/restaurant/${restaurant.restaurantId}`);
+                }}
+                aria-label={`View ${restaurant.name} restaurant`}
+              >
+                <div className="hf-card__thumb">
+                  {restaurant.imageUrl ? (
+                    <img src={restaurant.imageUrl} alt={restaurant.name} className="hf-card__img" loading="lazy" />
+                  ) : (
+                    <div className="hf-card__img-fallback" aria-hidden="true" />
+                  )}
+                </div>
+                <div className="hf-card__body">
+                  <div className="hf-card__row">
+                    <h3 className="hf-card__name">{restaurant.name}</h3>
+                    {restaurant.rating > 0 && <span className="hf-card__rating">{restaurant.rating}★</span>}
+                  </div>
+                  <p className="hf-card__tags">{restaurant.description || 'Picked from your order preferences'}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       <hr className="hf-section-break" />
 
