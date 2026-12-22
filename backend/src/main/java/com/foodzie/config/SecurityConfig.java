@@ -6,15 +6,25 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 @Configuration @EnableMethodSecurity
 public class SecurityConfig {
- @Bean SecurityFilterChain securityFilterChain(HttpSecurity http)throws Exception{
+ @Bean JwtAuthenticationConverter jwtAuthenticationConverter(){
+  JwtGrantedAuthoritiesConverter authorities=new JwtGrantedAuthoritiesConverter();
+  authorities.setAuthoritiesClaimName("roles");
+  authorities.setAuthorityPrefix("");
+  JwtAuthenticationConverter converter=new JwtAuthenticationConverter();
+  converter.setJwtGrantedAuthoritiesConverter(authorities);
+  return converter;
+ }
+ @Bean SecurityFilterChain securityFilterChain(HttpSecurity http,JwtAuthenticationConverter jwtAuthenticationConverter)throws Exception{
   return http.csrf(AbstractHttpConfigurer::disable).cors(Customizer.withDefaults())
    .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
    .authorizeHttpRequests(a->a
     .requestMatchers("/actuator/health","/actuator/info","/api/v1/health","/api/v1/auth/register","/api/v1/auth/login","/api/v1/auth/refresh","/api/restaurants/**","/api/search/**","/api/payments/webhook").permitAll()
     .anyRequest().authenticated())
-   .oauth2ResourceServer(o->o.jwt(Customizer.withDefaults())).build();
+   .oauth2ResourceServer(o->o.jwt(j->j.jwtAuthenticationConverter(jwtAuthenticationConverter))).build();
  }
 }
