@@ -96,6 +96,7 @@ public class OrderService {
  }
  private OrderResponse response(FoodOrder o,String email){
   var items=o.getItems().stream().map(i->new OrderItemResponse(i.getMenuItemId(),i.getItemName(),i.getQuantity(),i.getPriceAtPurchase())).toList();
-  return new OrderResponse(o.getId(),o.getId(),o.getRestaurantId(),email,o.getStatus(),o.getTotalAmount(),o.getCurrency(),items,o.getCreatedAt());
+  String resolvedEmail=email!=null?email:users.findById(o.getUserId()).map(u->u.getEmail()).orElse("");
+  return new OrderResponse(o.getId(),o.getId(),o.getRestaurantId(),resolvedEmail,o.getStatus(),o.getTotalAmount(),o.getCurrency(),items,o.getCreatedAt());
  }
 }
