@@ -48,7 +48,7 @@ public class RestaurantAdminController {
  @GetMapping("/{restaurantId}/menu")
  public ApiResponse<Page<RestaurantDtos.MenuItemResponse>> menu(@AuthenticationPrincipal Jwt jwt,@PathVariable String restaurantId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size){
   owned(restaurantId,email(jwt));if(page<0||size<1||size>100)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid page or size");
-  Page<MenuItem> result=menuItems.findAllByRestaurantId(restaurantId,PageRequest.of(page,size,Sort.by(Sort.Direction.DESC,"id")));
+  Page<MenuItem> result=menuItems.findAllByRestaurant_Id(restaurantId,PageRequest.of(page,size,Sort.by(Sort.Direction.DESC,"id")));
   return ApiResponse.ok(result.map(this::toMenu));
  }
  @PostMapping("/{restaurantId}/menu")

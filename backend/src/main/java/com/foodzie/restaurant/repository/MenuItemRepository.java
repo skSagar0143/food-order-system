@@ -5,4 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface MenuItemRepository extends JpaRepository<MenuItem,String> {
  List<MenuItem> findAllByRestaurantIdAndAvailableTrue(String restaurantId);
  List<MenuItem> findAllByRestaurantId(String restaurantId);
+ org.springframework.data.domain.Page<MenuItem> findAllByRestaurant_Id(String restaurantId,org.springframework.data.domain.Pageable pageable);
 }
