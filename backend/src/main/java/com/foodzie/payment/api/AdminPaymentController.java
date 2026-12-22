@@ -47,6 +47,11 @@ public class AdminPaymentController {
         return ApiResponse.ok(refunds.listByStatus(status));
     }
 
+    @PostMapping("/refunds/{refundId}/retry")
+    public ApiResponse<PaymentRefund> retry(@AuthenticationPrincipal Jwt jwt, @PathVariable String refundId) {
+        return ApiResponse.ok(refunds.retry(jwt.getClaimAsString("email"), refundId));
+    }
+
     @PostMapping("/refunds/{refundId}/reconcile")
     public ApiResponse<PaymentRefund> reconcile(@PathVariable String refundId) {
         return ApiResponse.ok(refunds.reconcile(refundId));

@@ -34,6 +34,12 @@ const AdminPaymentsScreen:React.FC=()=>{
   }catch(error){setMessage(error instanceof Error?error.message:'Refund request failed');}
   finally{setBusy(false);}
  };
+ const retry=async(id:string)=>{
+  setBusy(true);setMessage(null);
+  try{await api<RefundRecord>(`/api/admin/payments/refunds/${encodeURIComponent(id)}/retry`,{method:'POST'});setMessage('Refund retry submitted with the original idempotency key.');await loadRefunds();}
+  catch(error){setMessage(error instanceof Error?error.message:'Refund retry failed');}
+  finally{setBusy(false);}
+ };
  const reconcile=async(id:string)=>{
   setBusy(true);setMessage(null);
   try{await api<RefundRecord>(`/api/admin/payments/refunds/${encodeURIComponent(id)}/reconcile`,{method:'POST'});setMessage('Refund status refreshed from Razorpay.');await loadRefunds();}
@@ -55,7 +61,11 @@ const AdminPaymentsScreen:React.FC=()=>{
    {refunds.length===0?<p>No refunds in this status.</p>:<div style={{overflowX:'auto'}}>
     <table style={{width:'100%',borderCollapse:'collapse',marginTop:12}}><thead><tr><th align="left">Refund</th><th align="left">Payment</th><th align="right">Amount</th><th align="left">Status</th><th>Action</th></tr></thead>
      <tbody>{refunds.map(refund=><tr key={refund.id}><td>{refund.id}</td><td>{refund.paymentId}</td><td align="right">{refund.currency} {refund.amount}</td><td>{refund.status}</td>
-      <td>{refund.gatewayRefundId&&<button disabled={busy} onClick={()=>void reconcile(refund.id)}>Reconcile</button>}</td></tr>)}</tbody>
+      <td>{refund.gatewayRefundId
+       ? <button disabled={busy} onClick={()=>void reconcile(refund.id)}>Reconcile</button>
+       : ['UNKNOWN','PROCESSING'].includes(refund.status)
+         ? <button disabled={busy} onClick={()=>void retry(refund.id)}>Retry safely</button>
+         : '—'}</td></tr>)}</tbody>
     </table>
    </div>}
   </section>

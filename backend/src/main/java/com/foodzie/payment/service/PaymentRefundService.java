@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
@@ -27,6 +28,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 @Slf4j
 public class PaymentRefundService {
+    private static final List<String> RESERVED_STATUSES = List.of("PROCESSING", "UNKNOWN", "PENDING");
     private final PaymentRepository payments;
     private final PaymentRefundRepository refunds;
     private final UserAccountRepository users;
@@ -38,52 +40,78 @@ public class PaymentRefundService {
     @Transactional
     public PaymentRefund refund(String adminEmail, String paymentId, BigDecimal requestedAmount,
                                 String reason, String idempotencyKey) {
-        if (idempotencyKey == null || idempotencyKey.isBlank() || idempotencyKey.length() > 100) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A valid Idempotency-Key header is required");
+        if (idempotencyKey == null || !idempotencyKey.matches("[A-Za-z0-9_-]{10,100}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Idempotency-Key must be 10-100 letters, numbers, underscores or hyphens");
         }
-        var existing = refunds.findByIdempotencyKey(idempotencyKey);
-        if (existing.isPresent()) return existing.get();
-
         var admin = users.findByEmailIgnoreCaseAndDeletedAtIsNull(adminEmail)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         Payment payment = payments.findByIdForUpdate(paymentId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found"));
-        if (!"SUCCESS".equals(payment.getStatus()) || payment.getGatewayPaymentId() == null) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only captured payments can be refunded");
+        if (payment.getGatewayPaymentId() == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Payment has no captured gateway payment reference");
         }
-        BigDecimal remaining = payment.getAmount().subtract(payment.getRefundedAmount());
-        BigDecimal amount = requestedAmount == null ? remaining : requestedAmount;
-        if (amount.signum() <= 0 || amount.scale() > 2 || amount.compareTo(remaining) > 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Refund amount must be positive and within the refundable balance");
+
+        PaymentRefund refund = refunds.findByIdempotencyKey(idempotencyKey).orElse(null);
+        BigDecimal reserved = refunds.sumAmountByPaymentIdAndStatusIn(paymentId, RESERVED_STATUSES);
+        if (reserved == null) reserved = BigDecimal.ZERO;
+        BigDecimal availableExcludingThisRequest = payment.getAmount()
+                .subtract(payment.getRefundedAmount()).subtract(reserved);
+        if (refund != null) {
+            if (!refund.getPaymentId().equals(paymentId)
+                    || (requestedAmount != null && requestedAmount.compareTo(refund.getAmount()) != 0)
+                    || !Objects.equals(reason, refund.getReason())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "This idempotency key is already associated with a different refund request");
+            }
+            if (!List.of("UNKNOWN", "PROCESSING").contains(refund.getStatus())) return refund;
+            availableExcludingThisRequest = availableExcludingThisRequest.add(refund.getAmount());
+        } else {
+            if (!"SUCCESS".equals(payment.getStatus())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Only captured payments can be refunded");
+            }
+            BigDecimal amount = requestedAmount == null ? availableExcludingThisRequest : requestedAmount;
+            if (amount.signum() <= 0 || amount.scale() > 2 || amount.compareTo(availableExcludingThisRequest) > 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Refund amount must be positive and within the unreserved refundable balance");
+            }
+            refund = refunds.save(PaymentRefund.builder()
+                    .paymentId(paymentId).idempotencyKey(idempotencyKey).amount(amount)
+                    .currency(payment.getCurrency()).reason(reason).createdBy(admin.getId())
+                    .status("PROCESSING").build());
+        }
+
+        if (refund.getAmount().compareTo(availableExcludingThisRequest) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Other refunds have reserved the remaining refundable balance");
         }
         if (keyId == null || keyId.isBlank() || keySecret == null || keySecret.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Razorpay credentials are not configured");
         }
 
-        PaymentRefund refund = refunds.save(PaymentRefund.builder()
-                .paymentId(paymentId).idempotencyKey(idempotencyKey).amount(amount)
-                .currency(payment.getCurrency()).reason(reason).createdBy(admin.getId())
-                .status("PROCESSING").build());
         try {
-            JSONObject body = new JSONObject().put("amount", amount.movePointRight(2).intValueExact());
-            if (reason != null && !reason.isBlank()) {
-                body.put("notes", new JSONObject().put("reason", reason.substring(0, Math.min(200, reason.length()))));
+            JSONObject body = new JSONObject().put("amount", refund.getAmount().movePointRight(2).intValueExact());
+            if (refund.getReason() != null && !refund.getReason().isBlank()) {
+                body.put("notes", new JSONObject().put("reason",
+                        refund.getReason().substring(0, Math.min(200, refund.getReason().length()))));
             }
-            HttpResponse<String> response = http.send(refundRequest(payment.getGatewayPaymentId(), body.toString(), idempotencyKey),
+            HttpResponse<String> response = http.send(
+                    refundRequest(payment.getGatewayPaymentId(), body.toString(), idempotencyKey),
                     HttpResponse.BodyHandlers.ofString());
             JSONObject result = new JSONObject(response.body());
             refund.setGatewayPayload(response.body());
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                refund.setStatus("FAILED");
-                log.warn("Razorpay rejected refund for payment {}: {}", paymentId,
-                        result.optString("error_description", "gateway error"));
+                int code = response.statusCode();
+                refund.setStatus(code == 409 ? "UNKNOWN" : "FAILED");
+                log.warn("Razorpay rejected refund for payment {} with HTTP {}: {}",
+                        paymentId, code, result.optString("error_description", "gateway error"));
                 return refunds.save(refund);
             }
             refund.setGatewayRefundId(result.optString("id", null));
             String gatewayStatus = result.optString("status", "pending");
             refund.setStatus("processed".equalsIgnoreCase(gatewayStatus) ? "PROCESSED" : "PENDING");
             if ("PROCESSED".equals(refund.getStatus())) {
-                payment.setRefundedAmount(payment.getRefundedAmount().add(amount));
+                payment.setRefundedAmount(payment.getRefundedAmount().add(refund.getAmount()));
                 if (payment.getRefundedAmount().compareTo(payment.getAmount()) >= 0) payment.setStatus("REFUNDED");
                 payments.save(payment);
             }
@@ -100,6 +128,17 @@ public class PaymentRefundService {
         }
     }
 
+    @Transactional
+    public PaymentRefund retry(String adminEmail, String refundId) {
+        PaymentRefund refund = refunds.findById(refundId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Refund not found"));
+        if (!List.of("UNKNOWN", "PROCESSING").contains(refund.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only unknown or processing refunds can be retried");
+        }
+        return refund(adminEmail, refund.getPaymentId(), refund.getAmount(),
+                refund.getReason(), refund.getIdempotencyKey());
+    }
+
     private HttpRequest refundRequest(String gatewayPaymentId, String body, String idempotencyKey) {
         String credentials = Base64.getEncoder().encodeToString(
                 (keyId + ":" + keySecret).getBytes(StandardCharsets.UTF_8));
@@ -108,7 +147,7 @@ public class PaymentRefundService {
                 .timeout(Duration.ofSeconds(30))
                 .header("Authorization", "Basic " + credentials)
                 .header("Content-Type", "application/json")
-                .header("X-Idempotency-Key", idempotencyKey)
+                .header("X-Refund-Idempotency", idempotencyKey)
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
     }
@@ -124,7 +163,7 @@ public class PaymentRefundService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Refund not found"));
         if (refund.getGatewayRefundId() == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Refund has no gateway reference; inspect Razorpay dashboard before retrying");
+                    "Refund has no gateway reference; retry the same idempotent request or inspect Razorpay dashboard");
         }
         try {
             String credentials = Base64.getEncoder().encodeToString(
