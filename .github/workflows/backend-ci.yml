@@ -8,6 +8,24 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: food_order_system
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+    env:
+      DB_URL: jdbc:mysql://localhost:3306/food_order_system?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      SPRING_KAFKA_LISTENER_AUTO_STARTUP: "false"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -15,6 +33,6 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
-      - name: Build and test
+      - name: Build, migrate schema and test
         working-directory: backend
         run: mvn --batch-mode --no-transfer-progress clean verify
