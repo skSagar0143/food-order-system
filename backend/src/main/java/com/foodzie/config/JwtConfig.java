@@ -20,10 +20,10 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 public class JwtConfig {
 
     @Bean
-    SecretKey jwtSecretKey(@Value("${JWT_SECRET}") String secret) {
+    SecretKey jwtSecretKey(@Value("${app.jwt.secret}") String secret) {
         byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
         if (bytes.length < 32) {
-            throw new IllegalStateException("JWT_SECRET must contain at least 32 bytes");
+            throw new IllegalStateException("The configured JWT secret must contain at least 32 bytes");
         }
         return new SecretKeySpec(bytes, "HmacSHA256");
     }
