@@ -1,0 +1,80 @@
+package com.foodzie.order.service;
+import com.foodzie.auth.repository.UserAccountRepository;
+import com.foodzie.order.api.OrderDtos.*;
+import com.foodzie.order.domain.FoodOrder;
+import com.foodzie.order.domain.OrderItem;
+import com.foodzie.order.repository.FoodOrderRepository;
+import com.foodzie.restaurant.repository.MenuItemRepository;
+import com.foodzie.restaurant.repository.RestaurantRepository;
+import com.foodzie.user.repository.UserAddressRepository;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+@Service @RequiredArgsConstructor @Slf4j
+public class OrderService {
+ private static final BigDecimal DELIVERY_FEE=new BigDecimal("30.00");
+ private static final BigDecimal TAX_RATE=new BigDecimal("0.18");
+ private final FoodOrderRepository orders;
+ private final UserAccountRepository users;
+ private final UserAddressRepository addresses;
+ private final RestaurantRepository restaurants;
+ private final MenuItemRepository menuItems;
+ @Transactional
+ public OrderResponse create(String email,CreateOrderRequest request){
+  var user=users.findByEmailIgnoreCaseAndDeletedAtIsNull(email).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User not found"));
+  var restaurant=restaurants.findById(request.restaurantId()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Restaurant not found"));
+  addresses.findByIdAndUserId(request.deliveryAddressId(),user.getId()).orElseThrow(()->new ResponseStatusException(HttpStatus.BAD_REQUEST,"Delivery address does not belong to this user"));
+  if(request.items()==null||request.items().isEmpty())throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Order must contain at least one item");
+  List<OrderItem> items=new ArrayList<>();BigDecimal subtotal=BigDecimal.ZERO;
+  for(var line:request.items()){
+   if(line.quantity()==null||line.quantity()<1||line.quantity()>99)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid item quantity");
+   var menu=menuItems.findById(line.menuItemId()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Menu item not found"));
+   if(!menu.isAvailable()||!menu.getRestaurant().getId().equals(restaurant.getId()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Menu item is not available from this restaurant");
+   BigDecimal price=menu.getPrice();
+   subtotal=subtotal.add(price.multiply(BigDecimal.valueOf(line.quantity())));
+   items.add(OrderItem.builder().menuItemId(menu.getId()).itemName(menu.getName()).quantity(line.quantity()).priceAtPurchase(price).build());
+  }
+  BigDecimal tax=subtotal.multiply(TAX_RATE).setScale(2,RoundingMode.HALF_UP);
+  FoodOrder order=FoodOrder.builder().userId(user.getId()).restaurantId(restaurant.getId()).deliveryAddressId(request.deliveryAddressId())
+   .status("PENDING").foodSubtotal(subtotal).deliveryFee(DELIVERY_FEE).gstAmount(tax).totalAmount(subtotal.add(DELIVERY_FEE).add(tax))
+   .notes(request.notes()).items(items).build();
+  items.forEach(i->i.setOrder(order));
+  return response(orders.save(order),email);
+ }
+ @Transactional(readOnly=true)
+ public Page<OrderResponse> mine(String email,Pageable pageable){
+  var user=users.findByEmailIgnoreCaseAndDeletedAtIsNull(email).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User not found"));
+  return orders.findAllByUserIdOrderByCreatedAtDesc(user.getId(),pageable).map(o->response(o,email));
+ }
+ @Transactional(readOnly=true)
+ public OrderResponse getMine(String email,String orderId){
+  var user=users.findByEmailIgnoreCaseAndDeletedAtIsNull(email).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User not found"));
+  FoodOrder o=orders.findById(orderId).filter(x->x.getUserId().equals(user.getId())).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Order not found"));
+  return response(o,email);
+ }
+ @Transactional
+ public OrderResponse updateStatus(String orderId,String status){
+  FoodOrder o=orders.findById(orderId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Order not found"));
+  List<String> allowed=List.of("PENDING","CONFIRMED","ACCEPTED","PREPARING","READY_FOR_PICKUP","OUT_FOR_DELIVERY","DELIVERED","CANCELLED");
+  if(!allowed.contains(status))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unknown order status");
+  if(o.getStatus().equals("DELIVERED")||o.getStatus().equals("CANCELLED"))throw new ResponseStatusException(HttpStatus.CONFLICT,"Order is already in a terminal state");
+  o.setStatus(status);return response(orders.save(o),null);
+ }
+ @Transactional(readOnly=true)
+ public Page<OrderResponse> restaurantOrders(String restaurantId,Pageable pageable){
+  return orders.findAllByRestaurantIdOrderByCreatedAtDesc(restaurantId,pageable).map(o->response(o,null));
+ }
+ private OrderResponse response(FoodOrder o,String email){
+  var items=o.getItems().stream().map(i->new OrderItemResponse(i.getMenuItemId(),i.getItemName(),i.getQuantity(),i.getPriceAtPurchase())).toList();
+  return new OrderResponse(o.getId(),o.getId(),o.getRestaurantId(),email,o.getStatus(),o.getTotalAmount(),o.getCurrency(),items,o.getCreatedAt());
+ }
+}
