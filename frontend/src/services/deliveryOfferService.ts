@@ -152,6 +152,19 @@ class DeliveryOfferService {
     console.log(`[DeliveryOfferService] Successfully declined offer: ${orderId}`);
   }
 
+  async fetchActiveDelivery(): Promise<{
+    orderId: string; restaurantName: string; pickupAddress: string;
+    deliveryAddress: string; status: 'DRIVER_ASSIGNED' | 'OUT_FOR_DELIVERY';
+  } | null> {
+    const token = getAccessToken();
+    const response = await fetch('/api/drivers/me/active-delivery', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || !body.success) throw new Error(body.message || `HTTP ${response.status}`);
+    return body.data ?? null;
+  }
+
   async fetchDeliveryHistory(limit = 30): Promise<Array<{
     orderId: string; restaurantName: string; pickupAddress: string;
     deliveryAddress: string; payoutAmount: number; deliveryStatus: string; completedAt: string;

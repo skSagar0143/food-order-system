@@ -31,7 +31,7 @@ public class DeliveryOfferService {
   if(!Boolean.TRUE.equals(redis.hasKey(offerKey)))throw new ResponseStatusException(HttpStatus.CONFLICT,"This delivery offer has expired or was not assigned to you");
   var order=orders.findByIdForUpdate(orderId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Order not found"));
   if(!"READY_FOR_PICKUP".equals(order.getStatus())||order.getDriverUserId()!=null)throw new ResponseStatusException(HttpStatus.CONFLICT,"Delivery offer is no longer available");
-  order.setDriverUserId(user.getId());order.setStatus("OUT_FOR_DELIVERY");driver.setCurrentStatus("DELIVERING");
+  order.setDriverUserId(user.getId());order.setStatus("DRIVER_ASSIGNED");driver.setCurrentStatus("DELIVERING");
   orders.save(order);drivers.save(driver);redis.delete(offerKey);
   jdbc.update("INSERT INTO driver_earnings (id, driver_id, total_earnings, total_deliveries, active_deliveries, todays_earnings, last_earnings_date, created_at, updated_at) VALUES (UUID(), ?, 0, 0, 1, 0, CURRENT_DATE, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE active_deliveries = active_deliveries + 1, updated_at = CURRENT_TIMESTAMP(6)", user.getId());
   events.publishEvent(new OrderLifecycleEvent(order.getId(),order.getUserId(),order.getRestaurantId(),order.getStatus(),order.getTotalAmount(),Instant.now()));

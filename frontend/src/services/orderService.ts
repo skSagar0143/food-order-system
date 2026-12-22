@@ -48,7 +48,7 @@ async function handleResponse<T>(res: Response): Promise<T> {
 export type OrderStatusPayload =
   | 'ACCEPTED'
   | 'READY_FOR_PICKUP'
-  | 'OUT_FOR_DELIVERY';
+  | 'OUT_FOR_DELIVERY'\n  | 'DELIVERED';
 
 /** Maps UI ActiveStatus keys → backend enum strings */
 export const STATUS_MAP: Record<string, OrderStatusPayload> = {

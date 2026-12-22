@@ -5,6 +5,7 @@ import { useToast } from '../../context/ToastContext';
 import { useOffers, OfferWithTimer } from '../../context/OfferContext';
 import { getAccessToken, getStoredUser } from '../../services/authService';
 import { deliveryOfferService } from '../../services/deliveryOfferService';
+import { updateOrderStatus } from '../../services/orderService';
 import DriverRegistrationForm from '../../components/driver/DriverRegistrationForm';
 import './DriverDashboard.css';
 
@@ -16,6 +17,7 @@ interface ActiveDelivery {
   pickupArea: string;
   deliveryArea: string;
   customerName: string;
+  status: 'DRIVER_ASSIGNED' | 'OUT_FOR_DELIVERY';
 }
 
 interface DeliveryRecord {
@@ -398,6 +400,25 @@ const DriverDashboard: React.FC<DriverDashboardProps> = () => {
     initializeDriver();
   }, [fetchDriverProfile, navigate]);
 
+  // Restore the assigned delivery after a page refresh.
+  useEffect(() => {
+    if (!driverProfile) return;
+    let cancelled = false;
+    deliveryOfferService.fetchActiveDelivery().then((delivery) => {
+      if (!cancelled && delivery) {
+        setActiveDelivery({
+          orderId: delivery.orderId,
+          restaurantName: delivery.restaurantName,
+          pickupArea: delivery.pickupAddress || 'Pickup location',
+          deliveryArea: delivery.deliveryAddress || 'Delivery location',
+          customerName: 'Customer',
+          status: delivery.status,
+        });
+      }
+    }).catch((error) => console.error('[DriverDashboard] Active delivery lookup failed:', error));
+    return () => { cancelled = true; };
+  }, [driverProfile]);
+
   // ── Load earnings summary when driver profile is loaded ───────────────────
 
   useEffect(() => {
@@ -622,6 +643,7 @@ const DriverDashboard: React.FC<DriverDashboardProps> = () => {
           pickupArea: offer.pickupLocation,
           deliveryArea: offer.deliveryLocation,
           customerName: 'Customer',
+          status: 'DRIVER_ASSIGNED',
         });
       }
       
@@ -791,6 +813,39 @@ const DriverDashboard: React.FC<DriverDashboardProps> = () => {
                             <div className="drv-offer-card__route-value">{activeDelivery.deliveryArea}</div>
                           </div>
                         </div>
+                      </div>
+                      <div className="drv-offer-card__footer">
+                        <span className="drv-offer-card__badge">
+                          {activeDelivery.status === 'DRIVER_ASSIGNED' ? 'Ready for pickup' : 'Out for delivery'}
+                        </span>
+                        {activeDelivery.status === 'DRIVER_ASSIGNED' ? (
+                          <button className="drv-offer-card__btn drv-offer-card__btn--accept"
+                            disabled={processingOrderId === activeDelivery.orderId}
+                            onClick={async () => {
+                              setProcessingOrderId(activeDelivery.orderId);
+                              try {
+                                await updateOrderStatus(activeDelivery.orderId, 'OUT_FOR_DELIVERY');
+                                setActiveDelivery(current => current ? { ...current, status: 'OUT_FOR_DELIVERY' } : null);
+                                showToast('Pickup confirmed. Start the delivery.', 'success');
+                              } catch (error) {
+                                showToast(error instanceof Error ? error.message : 'Could not confirm pickup', 'error');
+                              } finally { setProcessingOrderId(null); }
+                            }}>Mark picked up</button>
+                        ) : (
+                          <button className="drv-offer-card__btn drv-offer-card__btn--accept"
+                            disabled={processingOrderId === activeDelivery.orderId}
+                            onClick={async () => {
+                              setProcessingOrderId(activeDelivery.orderId);
+                              try {
+                                await updateOrderStatus(activeDelivery.orderId, 'DELIVERED');
+                                setActiveDelivery(null);
+                                showToast('Delivery completed. Great work!', 'success');
+                                fetchEarningsSummary();
+                              } catch (error) {
+                                showToast(error instanceof Error ? error.message : 'Could not complete delivery', 'error');
+                              } finally { setProcessingOrderId(null); }
+                            }}>Mark delivered</button>
+                        )}
                       </div>
                     </div>
                   )}

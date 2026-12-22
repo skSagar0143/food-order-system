@@ -25,6 +25,11 @@ public class DriverHistoryController {
         return ApiResponse.ok(history.history(jwt.getClaimAsString("email"), limit));
     }
 
+    @GetMapping("/active-delivery")
+    public ApiResponse<DriverHistoryService.ActiveDelivery> activeDelivery(@AuthenticationPrincipal Jwt jwt) {
+        return ApiResponse.ok(history.activeDelivery(jwt.getClaimAsString("email")));
+    }
+
     @GetMapping("/earnings")
     public ApiResponse<DriverHistoryService.EarningsSummary> earnings(@AuthenticationPrincipal Jwt jwt) {
         return ApiResponse.ok(history.earnings(jwt.getClaimAsString("email")));

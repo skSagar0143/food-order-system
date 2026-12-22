@@ -63,6 +63,7 @@ export function backendStatusToActive(status: string): ActiveStatus | null {
   switch (status) {
     case 'ACCEPTED':           return 'preparing';
     case 'READY_FOR_PICKUP':   return 'ready';
+    case 'DRIVER_ASSIGNED':    return 'ready';
     case 'OUT_FOR_DELIVERY':   return 'delivery';
     default:                   return null;
   }

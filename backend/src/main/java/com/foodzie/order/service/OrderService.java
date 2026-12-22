@@ -82,7 +82,7 @@ public class OrderService {
    case "PENDING" -> admin&&java.util.List.of("CONFIRMED","CANCELLED").contains(status)||restaurantOwner&&"CANCELLED".equals(status)||customerCancel;
    case "ACCEPTED" -> admin&&java.util.List.of("PREPARING","READY_FOR_PICKUP","CANCELLED").contains(status)||restaurantOwner&&java.util.List.of("PREPARING","CANCELLED").contains(status);
    case "PREPARING" -> admin&&"READY_FOR_PICKUP".equals(status)||restaurantOwner&&"READY_FOR_PICKUP".equals(status);
-   case "READY_FOR_PICKUP" -> admin&&"OUT_FOR_DELIVERY".equals(status);
+   case "DRIVER_ASSIGNED" -> admin&&"OUT_FOR_DELIVERY".equals(status)||assignedDriver&&"OUT_FOR_DELIVERY".equals(status);
    case "OUT_FOR_DELIVERY" -> admin&&"DELIVERED".equals(status)||assignedDriver&&"DELIVERED".equals(status);
    default -> false;
   };
