@@ -52,7 +52,8 @@ class DeliveryOfferService {
     if (!this.driverId) return;
 
     try {
-      const url = `/api/delivery/drivers/${this.driverId}/offers/stream`;
+      const token = getAccessToken();
+      const url = '/api/delivery/drivers/' + this.driverId + '/offers/stream?token=' + encodeURIComponent(token || '');
 
       console.log('[DeliveryOfferService] Attempting SSE connection to', url);
 
