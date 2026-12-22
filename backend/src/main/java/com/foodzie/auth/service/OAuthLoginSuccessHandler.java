@@ -1,8 +1,11 @@
 package com.foodzie.auth.service;
 import com.foodzie.auth.domain.UserAccount;
+import com.foodzie.auth.domain.OAuthConnection;
+import com.foodzie.auth.repository.OAuthConnectionRepository;
 import com.foodzie.auth.domain.UserRole;
 import com.foodzie.auth.domain.UserStatus;
 import com.foodzie.auth.repository.UserAccountRepository;
+import com.foodzie.auth.service.AuditLogService;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -36,6 +39,8 @@ import jakarta.servlet.http.HttpServletResponse;
 @Slf4j
 public class OAuthLoginSuccessHandler implements AuthenticationSuccessHandler {
  private final UserAccountRepository users;
+ private final OAuthConnectionRepository oauthConnections;
+ private final AuditLogService audit;
  private final PasswordEncoder passwordEncoder;
  private final OAuthLoginCodeService codes;
  private final OAuth2AuthorizedClientService clients;
@@ -57,10 +62,21 @@ public class OAuthLoginSuccessHandler implements AuthenticationSuccessHandler {
    if(fullName==null||fullName.isBlank())fullName=principal.getAttribute("login");
    if(fullName==null||fullName.isBlank())fullName=email.substring(0,email.indexOf('@'));
    final String resolvedName=fullName;
-   UserAccount user=users.findByEmailIgnoreCase(email)
-    .orElseGet(()->createUser(email,resolvedName,provider,principal));
+   String providerUserId=providerUserId(principal);
+   OAuthConnection connection=oauthConnections.findByProviderAndProviderUserId(provider,providerUserId).orElse(null);
+   UserAccount user;
+   if(connection!=null){
+    user=users.findById(connection.getUserId()).orElseThrow(()->new IllegalStateException("Linked account no longer exists"));
+    connection.setProviderEmail(email);oauthConnections.save(connection);
+   }else{
+    user=users.findByEmailIgnoreCase(email).orElseGet(()->createUser(email,resolvedName,provider,principal));
+    oauthConnections.save(OAuthConnection.builder().userId(user.getId()).provider(provider)
+     .providerUserId(providerUserId).providerEmail(email).build());
+   }
    if(!user.isActive())throw new IllegalStateException("Account is not active");
    user.setEmailVerified(true);user.setLastLoginAt(Instant.now());users.save(user);
+   audit.log(user.getId(),user.getEmail(),"OAUTH_LOGIN","USER",user.getId(),
+    request.getRemoteAddr(),request.getHeader("User-Agent"),"SUCCESS",java.util.Map.of("provider",provider));
    String code=codes.issue(user);
    String location=frontendBaseUrl.replaceAll("/+$","")+"/auth/callback#code="
     +URLEncoder.encode(code,StandardCharsets.UTF_8);
@@ -92,10 +108,16 @@ public class OAuthLoginSuccessHandler implements AuthenticationSuccessHandler {
   return null;
  }
 
- private UserAccount createUser(String email,String fullName,String provider,OAuth2User principal) {
+ private String providerUserId(OAuth2User principal) {
   Object id=principal.getAttribute("sub");
   if(id==null)id=principal.getAttribute("id");
   if(id==null)id=principal.getAttribute("login");
+  if(id==null)throw new IllegalStateException("OAuth provider user ID is missing");
+  return String.valueOf(id);
+ }
+
+ private UserAccount createUser(String email,String fullName,String provider,OAuth2User principal) {
+  String id=providerUserId(principal);
   String base=(provider+"_"+String.valueOf(id)).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_.-]","_");
   if(base.length()>70)base=base.substring(0,70);
   String username=base;
