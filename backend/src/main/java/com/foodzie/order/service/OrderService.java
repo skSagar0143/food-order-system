@@ -78,7 +78,7 @@ public class OrderService {
   if(!(admin||restaurantOwner||assignedDriver||customerCancel))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"You cannot update this order");
   boolean valid=switch(o.getStatus()){
    case "AWAITING_PAYMENT" -> admin&&"CANCELLED".equals(status)||customerCancel;
-   case "PENDING" -> admin&&java.util.List.of("CONFIRMED","CANCELLED").contains(status)||restaurantOwner&&"CANCELLED".equals(status);
+   case "PENDING" -> admin&&java.util.List.of("CONFIRMED","CANCELLED").contains(status)||restaurantOwner&&"CANCELLED".equals(status)||customerCancel;
    case "ACCEPTED" -> admin&&java.util.List.of("PREPARING","READY_FOR_PICKUP","CANCELLED").contains(status)||restaurantOwner&&java.util.List.of("PREPARING","CANCELLED").contains(status);
    case "PREPARING" -> admin&&"READY_FOR_PICKUP".equals(status)||restaurantOwner&&"READY_FOR_PICKUP".equals(status);
    case "READY_FOR_PICKUP" -> admin&&"OUT_FOR_DELIVERY".equals(status);

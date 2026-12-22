@@ -31,6 +31,6 @@ public class OrderController {
   if(page<0||size<1||size>100)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid page or size");
   return ApiResponse.ok(orders.restaurantOrders(restaurantId,PageRequest.of(page,size,Sort.by(Sort.Direction.DESC,"createdAt"))));
  }
- @PatchMapping("/{orderId}/status") @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_RESTAURANT','ROLE_DRIVER')")
+ @PatchMapping("/{orderId}/status") @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_RESTAURANT','ROLE_DRIVER','ROLE_USER')")
  public ApiResponse<OrderResponse> updateStatus(@AuthenticationPrincipal Jwt jwt,@PathVariable String orderId,@RequestBody UpdateOrderStatusRequest request){return ApiResponse.ok(orders.updateStatus(email(jwt),orderId,request.status()));}
 }
