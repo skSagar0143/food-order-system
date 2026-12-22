@@ -154,6 +154,7 @@ export async function updateUserProfile(payload: {
     throw new Error(json.message ?? `Failed to update profile with status ${res.status}`);
   }
 
+  if (payload.email) await refreshAccessToken();
   return json.data;
 }
 
