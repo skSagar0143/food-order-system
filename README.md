@@ -63,7 +63,7 @@ Vite listens on port 3001 and proxies API calls to port 8080.
 - Customer profile/addresses, cart and order workflows.
 - Razorpay payment initiation/webhook plus admin refund and refund-reconciliation APIs.
 - Redis driver location, driver offers/status, WebSocket tracking, driver history and earnings.
-- Kafka order lifecycle events, in-app notification persistence, SMTP email and optional Twilio SMS delivery.
+- Kafka order lifecycle events, in-app notification persistence, SMTP email, optional Twilio SMS and Firebase Cloud Messaging push delivery.
 - MySQL order-history-based restaurant recommendations.
 - Restaurant menu CSV import/export with row validation and all-or-nothing imports.
 - Admin analytics and bootstrap admin provisioning.
@@ -71,9 +71,8 @@ Vite listens on port 3001 and proxies API calls to port 8080.
 
 ## Remaining development / integration work
 
-- Google and GitHub OAuth server-side authorization-code flow and secure one-time token exchange.
-- Push notifications.
-- Finish wiring all newer backend endpoints into corresponding frontend screens (MFA, recommendations, CSV import/export, refunds and reconciliation).
+- Configure Firebase service-account credentials and register mobile/web FCM device tokens through the authenticated push-subscription API.
+- Complete real provider sandbox and end-to-end acceptance checks; external account credentials and client-side FCM token acquisition must be supplied by the deployer.
 - Configure and verify real provider accounts (Razorpay, SMTP, Twilio, Cloudinary and maps).
 - Confirm operational policies such as driver payout ratio, refund policy, notification consent and retention before production.
 

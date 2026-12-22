@@ -30,6 +30,7 @@ public class OrderNotificationListener {
     private final NotificationRepository notifications;
     private final UserAccountRepository users;
     private final ObjectProvider<JavaMailSender> mailSenders;
+    private final PushNotificationService pushNotifications;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     @Value("${spring.mail.host:}") private String mailHost;
@@ -47,6 +48,7 @@ public class OrderNotificationListener {
         var user = users.findById(event.userId()).orElse(null);
         sendEmailIfConfigured(event, user, message);
         sendSmsIfConfigured(event, user, message);
+        sendPushIfConfigured(event, message);
         log.info("Stored order notification for user {}", event.userId());
     }
 
@@ -75,6 +77,17 @@ public class OrderNotificationListener {
             log.error("Email delivery failed for order {} and user {}", event.orderId(), event.userId(), ex);
         }
         notifications.save(record);
+    }
+
+
+    private void sendPushIfConfigured(OrderLifecycleEvent event, String message) {
+        int sent = pushNotifications.sendToUser(event.userId(), "Foodzie order update", message);
+        if (sent > 0) {
+            notifications.save(Notification.builder().userId(event.userId())
+                    .notificationType("ORDER_UPDATE").channel("PUSH")
+                    .title("Foodzie order update").message(message)
+                    .status("SENT").deliveredAt(Instant.now()).build());
+        }
     }
 
     private void sendSmsIfConfigured(OrderLifecycleEvent event, com.foodzie.auth.domain.UserAccount user,

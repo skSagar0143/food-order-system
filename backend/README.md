@@ -33,6 +33,7 @@ Optional integrations:
 - GitHub OAuth: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`; set callback URL to `http://localhost:8080/login/oauth2/code/github` and grant `read:user` plus `user:email`.
 - SMTP: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`
 - Twilio SMS: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`; user phone numbers must be E.164 format.
+- Firebase push: `FIREBASE_CREDENTIALS_PATH` (path to Firebase service-account JSON) and optional `FIREBASE_PROJECT_ID`. Register device tokens with authenticated `POST /api/v1/push-subscriptions`; do not commit the service-account JSON.
 - Razorpay: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`
 - Cloudinary: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 
