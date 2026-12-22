@@ -24,7 +24,7 @@ public class SecurityConfig {
   return http.csrf(AbstractHttpConfigurer::disable).cors(Customizer.withDefaults())
    .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
    .authorizeHttpRequests(a->a
-    .requestMatchers(HttpMethod.GET,"/api/delivery/drivers/*/offers/stream").permitAll()
+    .requestMatchers(HttpMethod.GET,"/api/delivery/drivers/*/offers/stream","/api/geocode").permitAll()
     .requestMatchers("/ws/track/**").permitAll()
     .requestMatchers("/actuator/health","/actuator/info","/api/v1/health","/api/v1/auth/register","/api/v1/auth/login","/api/v1/auth/refresh","/api/restaurants/**","/api/search/**","/api/payments/webhook").permitAll()
     .anyRequest().authenticated())
