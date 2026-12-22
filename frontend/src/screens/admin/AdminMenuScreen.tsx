@@ -407,6 +407,9 @@ const AdminMenuScreen: React.FC = () => {
   const [items, setItems] = useState<MenuItem[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>('All');
+  const [csvBusy, setCsvBusy] = useState(false);
+  const [csvMessage, setCsvMessage] = useState<string | null>(null);
+  const csvInputRef = useRef<HTMLInputElement>(null);
 
   // On component mount, load menu items from backend
   React.useEffect(() => {
@@ -454,8 +457,61 @@ const AdminMenuScreen: React.FC = () => {
     return acc;
   }, {});
 
-  const handleDelete = (id: string) => {
-    setItems((prev) => prev.filter((i) => i.id !== id));
+  const handleDelete = async (id: string) => {
+    if (!activeRestaurantId) return;
+    if (!window.confirm('Archive this menu item? It will no longer be shown to customers.')) return;
+    try {
+      await archiveMenuItem(activeRestaurantId, id);
+      setItems((prev) => prev.filter((i) => i.id !== id));
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not archive menu item');
+    }
+  };
+
+  const handleCsvImport = async (file: File | null) => {
+    if (!file || !activeRestaurantId) return;
+    setCsvBusy(true);
+    setCsvMessage(null);
+    try {
+      const result = await importRestaurantMenuCsv(activeRestaurantId, file);
+      if (result.errors.length) {
+        setCsvMessage(result.errors.slice(0, 5).join(' | '));
+      } else {
+        const menuItems = await getMenuItems(activeRestaurantId);
+        setItems(menuItems.map((item) => ({
+          id: item.id, name: item.name, category: item.category,
+          price: `₹${item.price}`, description: item.description, imageUrl: item.imageUrl,
+        })));
+        setCsvMessage(`Imported ${result.imported} menu items successfully.`);
+      }
+    } catch (error) {
+      setCsvMessage(error instanceof Error ? error.message : 'CSV import failed');
+    } finally {
+      setCsvBusy(false);
+      if (csvInputRef.current) csvInputRef.current.value = '';
+    }
+  };
+
+  const handleCsvExport = async () => {
+    if (!activeRestaurantId) return;
+    setCsvBusy(true);
+    setCsvMessage(null);
+    try {
+      const blob = await downloadRestaurantMenuCsv(activeRestaurantId);
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `restaurant-${activeRestaurantId}-menu.csv`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      setCsvMessage('Menu CSV exported.');
+    } catch (error) {
+      setCsvMessage(error instanceof Error ? error.message : 'CSV export failed');
+    } finally {
+      setCsvBusy(false);
+    }
   };
 
   const handleAdd = async (form: FormState) => {
@@ -509,15 +565,32 @@ const AdminMenuScreen: React.FC = () => {
               }
             </p>
           </div>
-          <button
-            className="adm-menu__add-btn"
-            onClick={() => setShowForm(true)}
-            aria-label="Add new menu item"
-          >
-            <PlusIcon />
-            Add Menu Item
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <input
+              ref={csvInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              hidden
+              onChange={(event) => handleCsvImport(event.target.files?.[0] ?? null)}
+            />
+            <button type="button" className="adm-menu__add-btn" disabled={csvBusy || !activeRestaurantId}
+              onClick={() => csvInputRef.current?.click()}>
+              {csvBusy ? 'Please wait…' : 'Import CSV'}
+            </button>
+            <button type="button" className="adm-menu__add-btn" disabled={csvBusy || !activeRestaurantId}
+              onClick={handleCsvExport}>Export CSV</button>
+            <button
+              className="adm-menu__add-btn"
+              onClick={() => setShowForm(true)}
+              aria-label="Add new menu item"
+            >
+              <PlusIcon />
+              Add Menu Item
+            </button>
+          </div>
         </div>
+
+        {csvMessage && <p role="status" style={{ margin: '12px 0', color: csvMessage.startsWith('Imported') || csvMessage.startsWith('Menu CSV') ? '#15803d' : '#b45309' }}>{csvMessage}</p>}
 
         {/* Category filter pills */}
         {items && items.length > 0 && (

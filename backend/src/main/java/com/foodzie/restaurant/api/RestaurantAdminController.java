@@ -65,6 +65,15 @@ public class RestaurantAdminController {
   if(request.category()!=null)m.setCategory(request.category());if(request.imageUrl()!=null)m.setImageUrl(request.imageUrl());if(request.isVeg()!=null)m.setVeg(request.isVeg());if(request.available()!=null)m.setAvailable(request.available());
   return ApiResponse.ok(toMenu(menuItems.save(m)));
  }
+ @DeleteMapping("/{restaurantId}/menu/{itemId}")
+ public ApiResponse<Void> archiveMenuItem(@AuthenticationPrincipal Jwt jwt,@PathVariable String restaurantId,@PathVariable String itemId){
+  owned(restaurantId,email(jwt));
+  MenuItem item=menuItems.findById(itemId).filter(x->x.getRestaurant().getId().equals(restaurantId))
+   .orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Menu item not found"));
+  item.setAvailable(false);
+  menuItems.save(item);
+  return ApiResponse.ok(null);
+ }
  private Restaurant owned(String id,String email){
   Restaurant r=restaurants.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Restaurant not found"));
   String owner=ownerId(email);if(!r.getOwnerUserId().equals(owner)&&!users.findByEmailIgnoreCaseAndDeletedAtIsNull(email).map(u->u.getRole().name().equals("ROLE_ADMIN")).orElse(false))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"You do not own this restaurant");

@@ -31,3 +31,13 @@ export async function downloadRestaurantMenuCsv(restaurantId: string): Promise<B
   if (!response.ok) throw new Error(`Menu export failed (${response.status})`);
   return response.blob();
 }
+
+export async function archiveMenuItem(restaurantId: string, itemId: string): Promise<void> {
+  const token = getAccessToken();
+  if (!token) throw new Error('Sign in before changing menu items.');
+  const response = await fetch(`${BASE_URL}/api/admin/restaurants/${encodeURIComponent(restaurantId)}/menu/${encodeURIComponent(itemId)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) throw new Error(`Could not archive menu item (${response.status})`);
+}
