@@ -48,7 +48,7 @@ public class OrderService {
   }
   BigDecimal tax=subtotal.multiply(TAX_RATE).setScale(2,RoundingMode.HALF_UP);
   FoodOrder order=FoodOrder.builder().userId(user.getId()).restaurantId(restaurant.getId()).deliveryAddressId(request.deliveryAddressId())
-   .status("PENDING").foodSubtotal(subtotal).deliveryFee(DELIVERY_FEE).gstAmount(tax).totalAmount(subtotal.add(DELIVERY_FEE).add(tax))
+   .status("AWAITING_PAYMENT").foodSubtotal(subtotal).deliveryFee(DELIVERY_FEE).gstAmount(tax).totalAmount(subtotal.add(DELIVERY_FEE).add(tax))
    .notes(request.notes()).items(items).build();
   items.forEach(i->i.setOrder(order));
   FoodOrder saved=orders.save(order);
@@ -67,11 +67,25 @@ public class OrderService {
   return response(o,email);
  }
  @Transactional
- public OrderResponse updateStatus(String orderId,String status){
+ public OrderResponse updateStatus(String email,String orderId,String status){
+  var user=users.findByEmailIgnoreCaseAndDeletedAtIsNull(email).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User not found"));
   FoodOrder o=orders.findById(orderId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Order not found"));
-  List<String> allowed=List.of("PENDING","CONFIRMED","ACCEPTED","PREPARING","READY_FOR_PICKUP","OUT_FOR_DELIVERY","DELIVERED","CANCELLED");
-  if(!allowed.contains(status))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unknown order status");
-  if(o.getStatus().equals("DELIVERED")||o.getStatus().equals("CANCELLED"))throw new ResponseStatusException(HttpStatus.CONFLICT,"Order is already in a terminal state");
+  var restaurant=restaurants.findById(o.getRestaurantId()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Restaurant not found"));
+  boolean admin=user.getRole().name().equals("ROLE_ADMIN");
+  boolean restaurantOwner=user.getRole().name().equals("ROLE_RESTAURANT")&&restaurant.getOwnerUserId().equals(user.getId());
+  boolean assignedDriver=user.getRole().name().equals("ROLE_DRIVER")&&user.getId().equals(o.getDriverUserId());
+  boolean customerCancel=user.getId().equals(o.getUserId())&&"CANCELLED".equals(status)&&java.util.List.of("AWAITING_PAYMENT","PENDING").contains(o.getStatus());
+  if(!(admin||restaurantOwner||assignedDriver||customerCancel))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"You cannot update this order");
+  boolean valid=switch(o.getStatus()){
+   case "AWAITING_PAYMENT" -> admin&&"CANCELLED".equals(status)||customerCancel;
+   case "PENDING" -> admin&&java.util.List.of("CONFIRMED","CANCELLED").contains(status)||restaurantOwner&&"CANCELLED".equals(status);
+   case "ACCEPTED" -> admin&&java.util.List.of("PREPARING","READY_FOR_PICKUP","CANCELLED").contains(status)||restaurantOwner&&java.util.List.of("PREPARING","CANCELLED").contains(status);
+   case "PREPARING" -> admin&&"READY_FOR_PICKUP".equals(status)||restaurantOwner&&"READY_FOR_PICKUP".equals(status);
+   case "READY_FOR_PICKUP" -> admin&&"OUT_FOR_DELIVERY".equals(status);
+   case "OUT_FOR_DELIVERY" -> admin&&"DELIVERED".equals(status)||assignedDriver&&"DELIVERED".equals(status);
+   default -> false;
+  };
+  if(!valid)throw new ResponseStatusException(HttpStatus.CONFLICT,"Invalid order status transition");
   o.setStatus(status);FoodOrder saved=orders.save(o);
   events.publishEvent(new OrderLifecycleEvent(saved.getId(),saved.getUserId(),saved.getRestaurantId(),saved.getStatus(),saved.getTotalAmount(),java.time.Instant.now()));
   return response(saved,null);

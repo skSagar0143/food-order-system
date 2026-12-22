@@ -32,5 +32,5 @@ public class OrderController {
   return ApiResponse.ok(orders.restaurantOrders(restaurantId,PageRequest.of(page,size,Sort.by(Sort.Direction.DESC,"createdAt"))));
  }
  @PatchMapping("/{orderId}/status") @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_RESTAURANT','ROLE_DRIVER')")
- public ApiResponse<OrderResponse> updateStatus(@PathVariable String orderId,@RequestBody UpdateOrderStatusRequest request){return ApiResponse.ok(orders.updateStatus(orderId,request.status()));}
+ public ApiResponse<OrderResponse> updateStatus(@AuthenticationPrincipal Jwt jwt,@PathVariable String orderId,@RequestBody UpdateOrderStatusRequest request){return ApiResponse.ok(orders.updateStatus(email(jwt),orderId,request.status()));}
 }

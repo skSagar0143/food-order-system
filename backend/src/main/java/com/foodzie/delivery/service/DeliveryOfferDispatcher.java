@@ -21,7 +21,7 @@ public class DeliveryOfferDispatcher {
  private final DriverOfferStreamService streams;
  @TransactionalEventListener(phase=TransactionPhase.AFTER_COMMIT)
  public void onOrderAccepted(OrderLifecycleEvent event){
-  if(!"ACCEPTED".equals(event.status()))return;
+  if(!"READY_FOR_PICKUP".equals(event.status()))return;
   var order=orders.findById(event.orderId()).orElse(null);if(order==null)return;
   var restaurant=restaurants.findById(order.getRestaurantId()).orElse(null);if(restaurant==null)return;
   var address=addresses.findById(order.getDeliveryAddressId()).orElse(null);if(address==null)return;

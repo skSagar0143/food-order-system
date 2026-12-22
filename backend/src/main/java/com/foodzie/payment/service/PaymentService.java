@@ -1,6 +1,8 @@
 package com.foodzie.payment.service;
 import com.foodzie.auth.repository.UserAccountRepository;
 import com.foodzie.order.repository.FoodOrderRepository;
+import com.foodzie.order.event.OrderLifecycleEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import com.foodzie.payment.api.PaymentDtos.InitiatePaymentResponse;
 import com.foodzie.payment.domain.Payment;
 import com.foodzie.payment.repository.PaymentRepository;
@@ -23,6 +25,7 @@ public class PaymentService {
  private final FoodOrderRepository orders;
  private final UserAccountRepository users;
  private final ObjectProvider<RazorpayClient> razorpayProvider;
+ private final org.springframework.context.ApplicationEventPublisher events;
  @Value("${razorpay.key-id:}") private String keyId;
  @Value("${razorpay.webhook-secret:}") private String webhookSecret;
  @Transactional
@@ -48,8 +51,14 @@ public class PaymentService {
    JSONObject body=new JSONObject(payload);JSONObject entity=body.getJSONObject("payload").getJSONObject("payment").getJSONObject("entity");
    String gatewayOrderId=entity.optString("order_id");String gatewayPaymentId=entity.optString("id");
    Payment p=payments.findByGatewayOrderId(gatewayOrderId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Payment not found"));
-   if("payment.captured".equals(body.optString("event"))){p.setStatus("SUCCESS");p.setGatewayPaymentId(gatewayPaymentId);p.setGatewaySignature(signature);}
-   else if("payment.failed".equals(body.optString("event"))){p.setStatus("FAILED");p.setGatewayPaymentId(gatewayPaymentId);}
+   if("payment.captured".equals(body.optString("event"))){
+    p.setStatus("SUCCESS");p.setGatewayPaymentId(gatewayPaymentId);p.setGatewaySignature(signature);
+    var order=orders.findById(p.getOrderId()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Order not found"));
+    if("AWAITING_PAYMENT".equals(order.getStatus())){order.setStatus("PENDING");orders.save(order);events.publishEvent(new OrderLifecycleEvent(order.getId(),order.getUserId(),order.getRestaurantId(),order.getStatus(),order.getTotalAmount(),java.time.Instant.now()));}
+   } else if("payment.failed".equals(body.optString("event"))){
+    p.setStatus("FAILED");p.setGatewayPaymentId(gatewayPaymentId);
+    var order=orders.findById(p.getOrderId()).orElse(null);if(order!=null&&"AWAITING_PAYMENT".equals(order.getStatus())){order.setStatus("CANCELLED");orders.save(order);}
+   }
    payments.save(p);
   }catch(ResponseStatusException e){throw e;}catch(Exception e){log.warn("Invalid payment webhook",e);throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid payment webhook");}
  }

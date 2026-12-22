@@ -26,7 +26,7 @@ public class DeliveryOfferService {
   if(!driver.getUserId().equals(user.getId()))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Driver profile does not belong to this user");
   if(!"APPROVED".equals(driver.getKycStatus())||!"IDLE".equals(driver.getCurrentStatus()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Driver is not available");
   var order=orders.findById(orderId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Order not found"));
-  if(!"ACCEPTED".equals(order.getStatus())||order.getDriverUserId()!=null)throw new ResponseStatusException(HttpStatus.CONFLICT,"Delivery offer is no longer available");
+  if(!"READY_FOR_PICKUP".equals(order.getStatus())||order.getDriverUserId()!=null)throw new ResponseStatusException(HttpStatus.CONFLICT,"Delivery offer is no longer available");
   order.setDriverUserId(user.getId());order.setStatus("OUT_FOR_DELIVERY");driver.setCurrentStatus("DELIVERING");
   orders.save(order);drivers.save(driver);
   events.publishEvent(new OrderLifecycleEvent(order.getId(),order.getUserId(),order.getRestaurantId(),order.getStatus(),order.getTotalAmount(),Instant.now()));
