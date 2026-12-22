@@ -3,6 +3,8 @@ import com.foodzie.auth.repository.UserAccountRepository;
 import com.foodzie.delivery.api.DriverDtos.*;
 import com.foodzie.delivery.domain.DeliveryPartner;
 import com.foodzie.delivery.repository.DeliveryPartnerRepository;
+import com.foodzie.order.repository.FoodOrderRepository;
+import com.foodzie.realtime.websocket.TrackingWebSocketHandler;
 import java.time.Duration;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,8 @@ public class DriverService {
  private final DeliveryPartnerRepository drivers;
  private final UserAccountRepository users;
  private final StringRedisTemplate redis;
+ private final FoodOrderRepository orders;
+ private final TrackingWebSocketHandler tracking;
  @Transactional
  public DriverResponse register(String email,RegisterDriverRequest request){
   var user=user(email);
@@ -57,6 +61,7 @@ public class DriverService {
   redis.opsForValue().set("driver:location:"+driver.getId(),latitude+","+longitude+","+Instant.now(),Duration.ofMinutes(2));
   if(cityZone!=null)driver.setCityZone(cityZone);
   drivers.save(driver);
+  orders.findAllByDriverUserIdAndStatusIn(user.getId(),java.util.List.of("OUT_FOR_DELIVERY")).forEach(o->tracking.broadcastLocation(o.getId(),latitude,longitude));
  }
  private com.foodzie.auth.domain.UserAccount user(String email){return users.findByEmailIgnoreCaseAndDeletedAtIsNull(email).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User not found"));}
  private DriverResponse response(DeliveryPartner d,com.foodzie.auth.domain.UserAccount u){return new DriverResponse(d.getId(),u.getFullName(),u.getPhoneNumber(),u.getEmail(),d.getVehicleType(),d.getKycStatus(),d.getCurrentStatus(),d.getCityZone(),d.getCreatedAt());}
