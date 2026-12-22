@@ -29,6 +29,8 @@ set REDIS_PORT=6379
 ```
 
 Optional integrations:
+- Google OAuth: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`; register `http://localhost:8080/login/oauth2/code/google` as the authorized redirect URI.
+- GitHub OAuth: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`; set callback URL to `http://localhost:8080/login/oauth2/code/github` and grant `read:user` plus `user:email`.
 - SMTP: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`
 - Twilio SMS: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`; user phone numbers must be E.164 format.
 - Razorpay: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`

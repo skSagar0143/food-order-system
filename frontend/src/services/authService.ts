@@ -305,6 +305,12 @@ export async function logoutAll(): Promise<void> {
 
 // ─── OAuth2 social login ──────────────────────────────────────────────────────
 
+export async function exchangeOAuthCode(code: string): Promise<AuthData> {
+  const { data } = await post<AuthData>('/api/v1/auth/oauth/exchange', { code });
+  persistSession(data);
+  return data;
+}
+
 export type OAuthProvider = 'google' | 'github';
 
 /** JWT payload claims issued by auth-service after OAuth login */
@@ -351,13 +357,13 @@ export function persistOAuthSession(accessToken: string, refreshToken: string): 
  * because OAuth redirects need proper handling of session state.
  *
  * Flow:
- *   1. GET /oauth2/authorize/{provider}  → provider consent screen
- *   2. GET /oauth2/callback/{provider}   → auth-service issues JWT
- *   3. Redirect to /auth/callback?token=…&refreshToken=…
+ *   1. GET /oauth2/authorization/{provider}  → provider consent screen
+ *   2. GET /login/oauth2/code/{provider} → backend validates provider response
+ *   3. Redirect to /auth/callback#code=…; SPA exchanges the one-time code
  */
 export function startOAuthLogin(provider: OAuthProvider): void {
   const base = (import.meta.env.VITE_AUTH_SERVICE_URL as string | undefined) || BASE_URL;
-  const oauthUrl = `${base}/oauth2/authorize/${provider}`;
+  const oauthUrl = `${base}/oauth2/authorization/${provider}`;
   console.log('Starting OAuth, navigating to:', oauthUrl);
   window.location.href = oauthUrl;
 }

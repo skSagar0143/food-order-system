@@ -58,13 +58,14 @@ Vite listens on port 3001 and proxies API calls to port 8080.
 
 ## Implemented in the monolith
 
-- Customer registration/login, JWT access tokens, refresh rotation, logout and authenticator-app TOTP MFA.
+- Customer registration/login, JWT access tokens, refresh rotation, logout, authenticator-app TOTP MFA and Google/GitHub OAuth using one-time code exchange.
 - Restaurant onboarding, public menu, owner CRUD, CSV menu import/export and MySQL search.
 - Customer profile/addresses, cart and order workflows.
 - Razorpay payment initiation/webhook plus admin refund and refund-reconciliation APIs.
 - Redis driver location, driver offers/status, WebSocket tracking, driver history and earnings.
 - Kafka order lifecycle events, in-app notification persistence, SMTP email and optional Twilio SMS delivery.
 - MySQL order-history-based restaurant recommendations.
+- Restaurant menu CSV import/export with row validation and all-or-nothing imports.
 - Admin analytics and bootstrap admin provisioning.
 - React/Vite client, API clients and existing UI screens.
 
