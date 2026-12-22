@@ -18,7 +18,7 @@ export interface UserAddress {
 }
 
 export interface UserProfile {
-  id: number;
+  id: string;
   email: string;
   fullName?: string;
   phoneNumber?: string;
