@@ -170,9 +170,9 @@ export async function createOrder(orderRequest: CreateOrderRequest): Promise<Cre
 }
 
 /**
- * GET /api/orders/user/history?page=0&size=10
+ * GET /api/orders/me?page=0&size=10
  *
- * Returns a paginated list of orders for the current user (completed/cancelled).
+ * Returns a paginated list of all orders for the current authenticated user.
  * Used for displaying order history in user profile.
  *
  * @deprecated Use fetchUserOrders instead
@@ -181,7 +181,7 @@ export async function fetchUserOrderHistory(
   page = 0,
   size = 10,
 ): Promise<Page<RestaurantOrder>> {
-  const url = `${BASE_URL}/api/orders/user/history?page=${page}&size=${size}`;
+  const url = `${BASE_URL}/api/orders/me?page=${page}&size=${size}`;
   const res = await fetch(url, {
     method: 'GET',
     headers: authHeaders(),
