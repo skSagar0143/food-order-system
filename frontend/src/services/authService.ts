@@ -46,7 +46,7 @@ export interface AuthData {
   refreshToken:      string;
   tokenType:         string;
   expiresIn:         number;   // seconds (900 = 15 min)
-  userId:            number;
+  userId: string;
   email:             string;
   username:          string;
   roles:             string[];
@@ -56,7 +56,7 @@ export interface AuthData {
 
 /** Minimal user info cached in localStorage */
 export interface StoredUser {
-  userId:   number;
+  userId: string;
   email:    string;
   username: string;
   roles:    string[];
@@ -336,7 +336,7 @@ export function persistOAuthSession(accessToken: string, refreshToken: string): 
     refreshToken,
     tokenType:   'Bearer',
     expiresIn:   900,
-    userId:      Number(claims.userId ?? 0),
+    userId:      String(claims.userId ?? ''),
     email:       claims.email ?? '',
     username:    claims.sub ?? '',
     roles,
