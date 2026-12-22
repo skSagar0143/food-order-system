@@ -37,6 +37,7 @@ public class DeliveryOfferService {
   var user=users.findByEmailIgnoreCaseAndDeletedAtIsNull(email).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User not found"));
   var driver=drivers.findById(driverId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Driver not found"));
   if(!driver.getUserId().equals(user.getId()))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Driver profile does not belong to this user");
+  redis.delete("delivery:offer:"+orderId+":"+driverId);
   redis.opsForValue().set("delivery:declined:"+orderId+":"+driverId,"1",Duration.ofMinutes(30));
  }
 }
