@@ -65,6 +65,11 @@ public class AuthController {
         return ApiResponse.ok(tokens.issue(user, http.getHeader("User-Agent"), http.getRemoteAddr()));
     }
 
+    @GetMapping("/mfa/status")
+    public ApiResponse<Boolean> mfaStatus(@AuthenticationPrincipal Jwt jwt) {
+        return ApiResponse.ok(currentUser(jwt).isMfaEnabled());
+    }
+
     @PostMapping("/mfa/setup")
     public ApiResponse<MfaSetupResponse> setupMfa(@AuthenticationPrincipal Jwt jwt) {
         return ApiResponse.ok(mfa.setupTotp(currentUser(jwt).getId()));

@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import AdminLayout from './AdminLayout';
 import { uploadMenuItemImageImmediate, addMenuItem, getMenuItems } from '../../services/restaurantService';
 import { useRestaurant } from '../../context/useRestaurant';
+import { archiveMenuItem, importRestaurantMenuCsv, downloadRestaurantMenuCsv } from '../../services/menuBulkService';
 import './AdminMenuScreen.css';
 
 // ─── Types ────────────────────────────────────────────────────────────────────

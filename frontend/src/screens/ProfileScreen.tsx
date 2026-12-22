@@ -6,9 +6,10 @@ import { fetchCurrentUser, updateUserProfile, getUserAddresses, type UserProfile
 import { fetchUserOrders, type RestaurantOrder } from '../services/orderService';
 import { getRestaurantDetails, type RestaurantResponse } from '../services/restaurantService';
 import { logout } from '../services/authService';
+import { disableMfa, enableMfa, fetchMfaStatus, setupMfa, type MfaSetup } from '../services/securityService';
 import './ProfileScreen.css';
 
-type ActiveTab = 'orders' | 'addresses' | 'edit';
+type ActiveTab = 'orders' | 'addresses' | 'edit' | 'security';
 
 interface MenuItem {
   id: ActiveTab;
@@ -45,6 +46,11 @@ const ProfileScreen: React.FC = () => {
   const [addresses, setAddresses] = useState<UserAddress[]>([]);
   const [addressesLoading, setAddressesLoading] = useState(false);
   const [showAddressDrawer, setShowAddressDrawer] = useState(false);
+  const [mfaEnabled, setMfaEnabled] = useState(false);
+  const [mfaSetup, setMfaSetup] = useState<MfaSetup | null>(null);
+  const [mfaCode, setMfaCode] = useState('');
+  const [mfaBusy, setMfaBusy] = useState(false);
+  const [mfaMessage, setMfaMessage] = useState<string | null>(null);
 
   // Initial profile load
   useEffect(() => {
@@ -77,6 +83,14 @@ const ProfileScreen: React.FC = () => {
       loadOrders(ordersPage);
     }
   }, [activeTab, ordersPage]);
+
+  // Load MFA status when the security tab opens
+  useEffect(() => {
+    if (activeTab !== 'security') return;
+    fetchMfaStatus().then(setMfaEnabled).catch((err) => {
+      setMfaMessage(err instanceof Error ? err.message : 'Could not load MFA status');
+    });
+  }, [activeTab]);
 
   // Load addresses when tab changes
   useEffect(() => {
@@ -222,6 +236,16 @@ const ProfileScreen: React.FC = () => {
         <svg className={className} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
           <circle cx="12" cy="10" r="3"/>
+        </svg>
+      ),
+    },
+    {
+      id: 'security',
+      label: 'Account Security',
+      icon: (className: string) => (
+        <svg className={className} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <rect x="4" y="10" width="16" height="11" rx="2" />
+          <path d="M8 10V7a4 4 0 118 0v3" />
         </svg>
       ),
     },
@@ -480,6 +504,53 @@ const ProfileScreen: React.FC = () => {
                     }}
                   />
                 </>
+              )}
+            </div>
+          )}
+
+          {/* ── ACCOUNT SECURITY TAB ── */}
+          {activeTab === 'security' && (
+            <div className="profile-panel">
+              <h2 className="profile-panel__title">Account Security</h2>
+              <p>Protect your account with a time-based code from an authenticator app.</p>
+              {mfaMessage && <div className="profile-panel__message" role="status">{mfaMessage}</div>}
+              <p><strong>Two-factor authentication:</strong> {mfaEnabled ? 'Enabled' : 'Disabled'}</p>
+              {!mfaEnabled && !mfaSetup && (
+                <button className="profile-form__submit" disabled={mfaBusy} onClick={async () => {
+                  setMfaBusy(true); setMfaMessage(null);
+                  try { setMfaSetup(await setupMfa()); }
+                  catch (error) { setMfaMessage(error instanceof Error ? error.message : 'Could not start MFA setup'); }
+                  finally { setMfaBusy(false); }
+                }}>{mfaBusy ? 'Preparing…' : 'Set up authenticator app'}</button>
+              )}
+              {mfaSetup && !mfaEnabled && (
+                <div style={{ marginTop: 16, display: 'grid', gap: 12 }}>
+                  <p>Add this key manually in Google Authenticator, Microsoft Authenticator, or another TOTP app:</p>
+                  <code style={{ overflowWrap: 'anywhere', padding: 12, background: '#f3f4f6', borderRadius: 8 }}>{mfaSetup.secret}</code>
+                  <details><summary>Authenticator URI</summary><code style={{ overflowWrap: 'anywhere' }}>{mfaSetup.otpauthUri}</code></details>
+                  <label htmlFor="mfa-code">6-digit authenticator code</label>
+                  <input id="mfa-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                    value={mfaCode} onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, '').slice(0, 6))} />
+                  <button className="profile-form__submit" disabled={mfaBusy || mfaCode.length !== 6} onClick={async () => {
+                    setMfaBusy(true); setMfaMessage(null);
+                    try { await enableMfa(mfaCode); setMfaEnabled(true); setMfaSetup(null); setMfaCode(''); setMfaMessage('Two-factor authentication is now enabled.'); }
+                    catch (error) { setMfaMessage(error instanceof Error ? error.message : 'Could not enable MFA'); }
+                    finally { setMfaBusy(false); }
+                  }}>Verify and enable MFA</button>
+                </div>
+              )}
+              {mfaEnabled && (
+                <div style={{ marginTop: 16, display: 'grid', gap: 12 }}>
+                  <label htmlFor="mfa-disable-code">Enter a current authenticator code to disable MFA</label>
+                  <input id="mfa-disable-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                    value={mfaCode} onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, '').slice(0, 6))} />
+                  <button className="profile-form__submit" disabled={mfaBusy || mfaCode.length !== 6} onClick={async () => {
+                    setMfaBusy(true); setMfaMessage(null);
+                    try { await disableMfa(mfaCode); setMfaEnabled(false); setMfaCode(''); setMfaMessage('Two-factor authentication has been disabled.'); }
+                    catch (error) { setMfaMessage(error instanceof Error ? error.message : 'Could not disable MFA'); }
+                    finally { setMfaBusy(false); }
+                  }}>Disable MFA</button>
+                </div>
               )}
             </div>
           )}
