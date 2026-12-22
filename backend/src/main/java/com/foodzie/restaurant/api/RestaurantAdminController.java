@@ -72,7 +72,7 @@ public class RestaurantAdminController {
  }
  private RestaurantDtos.RestaurantResponse toRestaurant(Restaurant r){
   String ownerEmail=users.findById(r.getOwnerUserId()).map(u->u.getEmail()).orElse("");
-  return new RestaurantDtos.RestaurantResponse(r.getId(),r.getName(),r.getDescription(),r.getAddressText(),r.getLatitude(),r.getLongitude(),r.getImageUrl(),r.getGstNo(),r.getFssaiNo(),r.getStatus(),r.getRating(),r.getTotalRatings(),r.getDiscount(),r.getCreatedAt(),r.getUpdatedAt());
+  return new RestaurantDtos.RestaurantResponse(r.getId(),ownerEmail,r.getName(),r.getDescription(),r.getAddressText(),r.getLatitude(),r.getLongitude(),r.getImageUrl(),r.getImagePublicId(),r.getGstNo(),r.getFssaiNo(),r.getStatus(),r.getRating(),r.getTotalRatings(),r.getDiscount(),r.getCreatedAt(),r.getUpdatedAt(),menuItems.findAllByRestaurantId(r.getId()).stream().map(this::toMenu).toList());
  }
- private RestaurantDtos.MenuItemResponse toMenu(MenuItem m){return new RestaurantDtos.MenuItemResponse(m.getId(),m.getRestaurant().getId(),m.getName(),m.getDescription(),m.getPrice(),m.getCategory(),m.getImageUrl(),m.isAvailable(),m.isVeg(),m.getRating(),m.getTotalRatings(),m.getUpdatedAt());}
+ private RestaurantDtos.MenuItemResponse toMenu(MenuItem m){return new RestaurantDtos.MenuItemResponse(m.getId(),m.getRestaurant().getId(),m.getName(),m.getDescription(),m.getPrice(),m.getCategory(),m.getImageUrl(),m.getImagePublicId(),m.isAvailable(),m.isVeg(),m.getRating(),m.getTotalRatings(),m.getUpdatedAt());}
 }

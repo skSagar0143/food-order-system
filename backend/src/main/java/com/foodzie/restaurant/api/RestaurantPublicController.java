@@ -16,7 +16,7 @@ public class RestaurantPublicController {
  @GetMapping("/{restaurantId}")
  public ApiResponse<RestaurantDtos.RestaurantResponse> getRestaurant(@PathVariable String restaurantId){
   Restaurant r=restaurants.findById(restaurantId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Restaurant not found"));
-  return ApiResponse.ok(new RestaurantDtos.RestaurantResponse(r.getId(),r.getName(),r.getDescription(),r.getAddressText(),r.getLatitude(),r.getLongitude(),r.getImageUrl(),r.getGstNo(),r.getFssaiNo(),r.getStatus(),r.getRating(),r.getTotalRatings(),r.getDiscount(),r.getCreatedAt(),r.getUpdatedAt()));
+  return ApiResponse.ok(new RestaurantDtos.RestaurantResponse(r.getId(),null,r.getName(),r.getDescription(),r.getAddressText(),r.getLatitude(),r.getLongitude(),r.getImageUrl(),r.getImagePublicId(),r.getGstNo(),r.getFssaiNo(),r.getStatus(),r.getRating(),r.getTotalRatings(),r.getDiscount(),r.getCreatedAt(),r.getUpdatedAt(),List.of()));
  }
  @GetMapping("/{restaurantId}/menu")
  public ApiResponse<List<RestaurantDtos.MenuItemResponse>> getMenu(@PathVariable String restaurantId){
@@ -25,6 +25,6 @@ public class RestaurantPublicController {
   return ApiResponse.ok(result);
  }
  private RestaurantDtos.MenuItemResponse toResponse(MenuItem m){
-  return new RestaurantDtos.MenuItemResponse(m.getId(),m.getRestaurant().getId(),m.getName(),m.getDescription(),m.getPrice(),m.getCategory(),m.getImageUrl(),m.isAvailable(),m.isVeg(),m.getRating(),m.getTotalRatings(),m.getUpdatedAt());
+  return new RestaurantDtos.MenuItemResponse(m.getId(),m.getRestaurant().getId(),m.getName(),m.getDescription(),m.getPrice(),m.getCategory(),m.getImageUrl(),m.getImagePublicId(),m.isAvailable(),m.isVeg(),m.getRating(),m.getTotalRatings(),m.getUpdatedAt());
  }
 }
