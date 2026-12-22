@@ -27,7 +27,7 @@ public class OrderController {
  @GetMapping("/{orderId}") @PreAuthorize("isAuthenticated()")
  public ApiResponse<OrderResponse> getMine(@AuthenticationPrincipal Jwt jwt,@PathVariable String orderId){return ApiResponse.ok(orders.getMine(email(jwt),orderId));}
  @GetMapping("/restaurant/{restaurantId}") @PreAuthorize("hasAnyAuthority('ROLE_ADMIN','ROLE_RESTAURANT')")
- public ApiResponse<Page<OrderResponse>> restaurantOrders(@PathVariable String restaurantId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="5") int size){
+ public ApiResponse<Page<OrderResponse>> restaurantOrders(@AuthenticationPrincipal Jwt jwt,@PathVariable String restaurantId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="5") int size){
   if(page<0||size<1||size>100)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid page or size");
   return ApiResponse.ok(orders.restaurantOrders(email(jwt),restaurantId,PageRequest.of(page,size,Sort.by(Sort.Direction.DESC,"createdAt"))));
  }
