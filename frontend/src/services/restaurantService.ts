@@ -1,7 +1,7 @@
 /**
  * restaurantService.ts
  *
- * Communicates with the Restaurant Service via the API Gateway.
+ * Communicates with the Restaurant Service via the modular monolith.
  *
  * Endpoints used:
  *   GET  /api/geocode                             — reverse geocoding (public)
@@ -437,7 +437,7 @@ export async function uploadMenuItemImageImmediate(file: File): Promise<string> 
 
 /**
  * POST /api/admin/restaurants/{restaurantId}/menu-items/{itemId}/upload-image
- * Uploads a menu item image with persistence to MongoDB.
+ * Uploads a menu item image with persistence to MySQL.
  * Used when updating an existing menu item with an image.
  */
 export async function uploadMenuItemImageWithPersist(

@@ -1,5 +1,5 @@
 /**
- * searchService.ts — public discovery endpoints via API Gateway.
+ * searchService.ts — public discovery endpoints via the modular monolith.
  *
  * GET /api/search/nearby?lat=&lon=&radius=
  * GET /api/search?q=&lat=&lon=

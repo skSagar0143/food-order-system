@@ -1,7 +1,7 @@
 /**
  * restaurantAcceptanceService.ts
  *
- * Communicates with the Restaurant Acceptance Service via the API Gateway.
+ * Communicates with the Restaurant Acceptance Service via the modular monolith.
  *
  * Endpoints:
  *   POST /api/restaurants/orders/{orderId}/accept

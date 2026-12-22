@@ -1,7 +1,7 @@
 /**
  * authService.ts
  *
- * Wired to the real Foodzie backend via the API Gateway at localhost:8080.
+ * Wired to the real Foodzie backend via the modular monolith at localhost:8080.
  *
  * All auth endpoints are public (no JWT needed):
  *   POST /api/v1/auth/register
