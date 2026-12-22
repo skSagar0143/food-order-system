@@ -25,6 +25,7 @@ public class SecurityConfig {
    .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
    .authorizeHttpRequests(a->a
     .requestMatchers(HttpMethod.GET,"/api/delivery/drivers/*/offers/stream").permitAll()
+    .requestMatchers("/ws/track/**").permitAll()
     .requestMatchers("/actuator/health","/actuator/info","/api/v1/health","/api/v1/auth/register","/api/v1/auth/login","/api/v1/auth/refresh","/api/restaurants/**","/api/search/**","/api/payments/webhook").permitAll()
     .anyRequest().authenticated())
    .oauth2ResourceServer(o->o.jwt(j->j.jwtAuthenticationConverter(jwtAuthenticationConverter))).build();
