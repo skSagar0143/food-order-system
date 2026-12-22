@@ -4,6 +4,8 @@ import com.foodzie.order.api.OrderDtos.*;
 import com.foodzie.order.domain.FoodOrder;
 import com.foodzie.order.domain.OrderItem;
 import com.foodzie.order.repository.FoodOrderRepository;
+import com.foodzie.order.event.OrderLifecycleEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import com.foodzie.restaurant.repository.MenuItemRepository;
 import com.foodzie.restaurant.repository.RestaurantRepository;
 import com.foodzie.user.repository.UserAddressRepository;
@@ -28,6 +30,7 @@ public class OrderService {
  private final UserAddressRepository addresses;
  private final RestaurantRepository restaurants;
  private final MenuItemRepository menuItems;
+ private final ApplicationEventPublisher events;
  @Transactional
  public OrderResponse create(String email,CreateOrderRequest request){
   var user=users.findByEmailIgnoreCaseAndDeletedAtIsNull(email).orElseThrow(()->new ResponseStatusException(HttpStatus.UNAUTHORIZED,"User not found"));
@@ -48,7 +51,9 @@ public class OrderService {
    .status("PENDING").foodSubtotal(subtotal).deliveryFee(DELIVERY_FEE).gstAmount(tax).totalAmount(subtotal.add(DELIVERY_FEE).add(tax))
    .notes(request.notes()).items(items).build();
   items.forEach(i->i.setOrder(order));
-  return response(orders.save(order),email);
+  FoodOrder saved=orders.save(order);
+  events.publishEvent(new OrderLifecycleEvent(saved.getId(),saved.getUserId(),saved.getRestaurantId(),saved.getStatus(),saved.getTotalAmount(),java.time.Instant.now()));
+  return response(saved,email);
  }
  @Transactional(readOnly=true)
  public Page<OrderResponse> mine(String email,Pageable pageable){
@@ -67,7 +72,9 @@ public class OrderService {
   List<String> allowed=List.of("PENDING","CONFIRMED","ACCEPTED","PREPARING","READY_FOR_PICKUP","OUT_FOR_DELIVERY","DELIVERED","CANCELLED");
   if(!allowed.contains(status))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Unknown order status");
   if(o.getStatus().equals("DELIVERED")||o.getStatus().equals("CANCELLED"))throw new ResponseStatusException(HttpStatus.CONFLICT,"Order is already in a terminal state");
-  o.setStatus(status);return response(orders.save(o),null);
+  o.setStatus(status);FoodOrder saved=orders.save(o);
+  events.publishEvent(new OrderLifecycleEvent(saved.getId(),saved.getUserId(),saved.getRestaurantId(),saved.getStatus(),saved.getTotalAmount(),java.time.Instant.now()));
+  return response(saved,null);
  }
  @Transactional(readOnly=true)
  public Page<OrderResponse> restaurantOrders(String restaurantId,Pageable pageable){
