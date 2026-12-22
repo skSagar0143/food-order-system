@@ -1,6 +1,7 @@
 package com.foodzie.delivery.service;
 import com.foodzie.delivery.api.DeliveryOfferDtos.DeliveryOffer;
 import com.foodzie.delivery.repository.DeliveryPartnerRepository;
+import com.foodzie.realtime.RedisRealtimePublisher;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public class DriverOfferStreamService {
  private final JwtDecoder decoder;
  private final DeliveryPartnerRepository drivers;
+ private final RedisRealtimePublisher realtime;
  private final Map<String,Set<SseEmitter>> streams=new ConcurrentHashMap<>();
  public SseEmitter subscribe(String driverId,String token){
   try{
@@ -32,7 +34,8 @@ public class DriverOfferStreamService {
    return emitter;
   }catch(ResponseStatusException e){throw e;}catch(Exception e){throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid stream token");}
  }
- public void publish(String driverId,DeliveryOffer offer){
+ public void publish(String driverId,DeliveryOffer offer){realtime.driverOffer(driverId,offer);}
+ public void publishLocal(String driverId,DeliveryOffer offer){
   Set<SseEmitter> set=streams.get(driverId);if(set==null)return;
   for(SseEmitter emitter:set){try{emitter.send(SseEmitter.event().name("DELIVERY_OFFER").data(offer));}catch(IOException ex){set.remove(emitter);}}
  }

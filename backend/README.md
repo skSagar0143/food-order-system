@@ -55,5 +55,9 @@ npm ci
 npm run dev
 ```
 
+## Realtime scaling
+
+WebSocket tracking and restaurant/driver SSE notifications are fanned out through the Redis Pub/Sub channel `foodzie:realtime:v1`. All application instances must share the same Redis deployment and network access to that channel.
+
 ## Security
 Never commit JWT secrets, gateway credentials, SMTP/Twilio passwords, or Cloudinary keys. Keep webhook secrets private. Use sandbox credentials for integration tests.

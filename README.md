@@ -72,8 +72,8 @@ Vite listens on port 3001 and proxies API calls to port 8080.
 ## Remaining development / integration work
 
 - Google and GitHub OAuth server-side authorization-code flow and secure one-time token exchange.
-- Push notifications and cross-instance WebSocket/SSE fan-out.
-- Finish wiring all newer backend endpoints into the corresponding frontend screens (MFA, recommendations, CSV import/export, refunds and reconciliation).
+- Push notifications.
+- Finish wiring all newer backend endpoints into corresponding frontend screens (MFA, recommendations, CSV import/export, refunds and reconciliation).
 - Configure and verify real provider accounts (Razorpay, SMTP, Twilio, Cloudinary and maps).
 - Confirm operational policies such as driver payout ratio, refund policy, notification consent and retention before production.
 

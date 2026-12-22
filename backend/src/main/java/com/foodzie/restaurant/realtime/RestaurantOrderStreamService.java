@@ -1,5 +1,6 @@
 package com.foodzie.restaurant.realtime;
 import com.foodzie.restaurant.repository.RestaurantRepository;
+import com.foodzie.realtime.RedisRealtimePublisher;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,7 @@ public class RestaurantOrderStreamService {
  public record PendingOrder(String orderId,String restaurantId,String userEmail,String receivedAt,String status){}
  private final JwtDecoder decoder;
  private final RestaurantRepository restaurants;
+ private final RedisRealtimePublisher realtime;
  private final Map<String,Set<SseEmitter>> streams=new ConcurrentHashMap<>();
  public SseEmitter subscribe(String restaurantId,String token){
   try{
@@ -29,7 +31,8 @@ public class RestaurantOrderStreamService {
    emitter.send(SseEmitter.event().name("connected").data(Map.of("restaurantId",restaurantId)));return emitter;
   }catch(ResponseStatusException e){throw e;}catch(Exception e){throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid stream token");}
  }
- public void publish(String restaurantId,PendingOrder payload){
+ public void publish(String restaurantId,PendingOrder payload){realtime.restaurantOrder(restaurantId,payload);}
+ public void publishLocal(String restaurantId,PendingOrder payload){
   Set<SseEmitter> set=streams.get(restaurantId);if(set==null)return;
   for(SseEmitter emitter:set){try{emitter.send(SseEmitter.event().name("new_order").data(payload));}catch(IOException e){set.remove(emitter);}}
  }
