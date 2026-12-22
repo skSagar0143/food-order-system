@@ -21,6 +21,7 @@ import AdminOrdersScreen from './screens/admin/AdminOrdersScreen';
 import AdminMenuScreen from './screens/admin/AdminMenuScreen';
 import AdminAnalyticsScreen from './screens/admin/AdminAnalyticsScreen';
 import AdminPaymentsScreen from './screens/admin/AdminPaymentsScreen';
+import AdminBulkImportScreen from './screens/admin/AdminBulkImportScreen';
 import SuperAdminGuard from './screens/admin/SuperAdminGuard';
 import DriverDashboard from './screens/driver/DriverDashboard';
 import OAuthCallbackScreen from './screens/OAuthCallbackScreen';
@@ -87,6 +88,7 @@ const AdminOrdersPage    = () => <AdminGuard><AdminOrdersScreen /></AdminGuard>;
 const AdminMenuPage      = () => <AdminGuard><AdminMenuScreen /></AdminGuard>;
 const AdminAnalyticsPage = () => <AdminGuard><AdminAnalyticsScreen /></AdminGuard>;
 const AdminPaymentsPage = () => <SuperAdminGuard><AdminPaymentsScreen /></SuperAdminGuard>;
+const AdminBulkImportPage = () => <SuperAdminGuard><AdminBulkImportScreen /></SuperAdminGuard>;
 
 // ── Driver pages — each wrapped in the driver guard ────────────────────────────
 const DriverDashboardPage = () => <DriverGuard><DriverDashboard /></DriverGuard>;
@@ -140,6 +142,11 @@ const App: React.FC = () => (
             <Route path="/admin/payments" element={
               <AdminErrorBoundary>
                 <AdminPaymentsPage />
+              </AdminErrorBoundary>
+            } />
+            <Route path="/admin/bulk-import" element={
+              <AdminErrorBoundary>
+                <AdminBulkImportPage />
               </AdminErrorBoundary>
             } />
 
