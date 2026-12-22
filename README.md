@@ -30,7 +30,7 @@ Set backend environment variables (copy values from `backend/.env.example`):
 
 - `DB_URL=jdbc:mysql://localhost:3306/food_order_system?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC`
 - `DB_USERNAME=root`, `DB_PASSWORD=root` (change if your local password differs)
-- `JWT_SECRET` (random value of at least 32 bytes)
+- `JWT_SECRET` is optional for local development (a development-only fallback is provided); set a random value of at least 32 bytes for deployments
 - `KAFKA_BOOTSTRAP_SERVERS=localhost:9092`
 - `REDIS_HOST=localhost`, `REDIS_PORT=6379`
 
