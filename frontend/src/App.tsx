@@ -20,6 +20,8 @@ import AdminDashboardScreen from './screens/admin/AdminDashboardScreen';
 import AdminOrdersScreen from './screens/admin/AdminOrdersScreen';
 import AdminMenuScreen from './screens/admin/AdminMenuScreen';
 import AdminAnalyticsScreen from './screens/admin/AdminAnalyticsScreen';
+import AdminPaymentsScreen from './screens/admin/AdminPaymentsScreen';
+import SuperAdminGuard from './screens/admin/SuperAdminGuard';
 import DriverDashboard from './screens/driver/DriverDashboard';
 import OAuthCallbackScreen from './screens/OAuthCallbackScreen';
 import OAuthLegacyRedirect from './screens/OAuthLegacyRedirect';
@@ -84,6 +86,7 @@ const AdminDashboardPage = () => <AdminGuard><AdminDashboardScreen /></AdminGuar
 const AdminOrdersPage    = () => <AdminGuard><AdminOrdersScreen /></AdminGuard>;
 const AdminMenuPage      = () => <AdminGuard><AdminMenuScreen /></AdminGuard>;
 const AdminAnalyticsPage = () => <AdminGuard><AdminAnalyticsScreen /></AdminGuard>;
+const AdminPaymentsPage = () => <SuperAdminGuard><AdminPaymentsScreen /></SuperAdminGuard>;
 
 // ── Driver pages — each wrapped in the driver guard ────────────────────────────
 const DriverDashboardPage = () => <DriverGuard><DriverDashboard /></DriverGuard>;
@@ -132,6 +135,11 @@ const App: React.FC = () => (
             <Route path="/admin/analytics" element={
               <AdminErrorBoundary>
                 <AdminAnalyticsPage />
+              </AdminErrorBoundary>
+            } />
+            <Route path="/admin/payments" element={
+              <AdminErrorBoundary>
+                <AdminPaymentsPage />
               </AdminErrorBoundary>
             } />
 
