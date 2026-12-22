@@ -24,6 +24,8 @@ public class DriverHistoryService {
                                  String deliveryStatus, Instant completedAt) {}
     public record EarningsSummary(BigDecimal totalEarnings, long totalDeliveries,
                                   long activeDeliveries, BigDecimal todaysEarnings) {}
+    public record ActiveDelivery(String orderId, String restaurantName, String pickupAddress,
+                                 String deliveryAddress, String status) {}
 
     @Transactional(readOnly = true)
     public List<DeliveryRecord> history(String email, int limit) {
@@ -39,6 +41,26 @@ public class DriverHistoryService {
                 rs.getBigDecimal("payout_amount"), rs.getString("delivery_status"),
                 rs.getTimestamp("completed_at") == null ? null : rs.getTimestamp("completed_at").toInstant()
             ), driver.getUserId(), limit);
+    }
+
+    @Transactional(readOnly = true)
+    public ActiveDelivery activeDelivery(String email) {
+        var driver = driver(email);
+        List<ActiveDelivery> active = jdbc.query("""
+            SELECT o.id AS order_id, r.name AS restaurant_name,
+                   r.address_text AS pickup_address, a.address_line AS delivery_address,
+                   o.status AS status
+            FROM orders o
+            JOIN restaurants r ON r.id = o.restaurant_id
+            JOIN user_addresses a ON a.id = o.delivery_address_id
+            WHERE o.driver_user_id = ?
+              AND o.status IN ('DRIVER_ASSIGNED', 'OUT_FOR_DELIVERY')
+            ORDER BY o.updated_at DESC
+            LIMIT 1
+            """, (rs, row) -> new ActiveDelivery(rs.getString("order_id"),
+                rs.getString("restaurant_name"), rs.getString("pickup_address"),
+                rs.getString("delivery_address"), rs.getString("status")), driver.getUserId());
+        return active.isEmpty() ? null : active.get(0);
     }
 
     @Transactional(readOnly = true)
