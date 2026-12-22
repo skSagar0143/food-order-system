@@ -31,7 +31,7 @@ public class DeliveryCompletionListener {
     private java.math.BigDecimal payoutRatio;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    @Transactional
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void onOrderLifecycle(OrderLifecycleEvent event) {
         if (!"DELIVERED".equals(event.status())) return;
         var order = orders.findById(event.orderId()).orElse(null);
