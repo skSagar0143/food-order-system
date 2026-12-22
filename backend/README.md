@@ -3,20 +3,20 @@
 ## Runtime
 - JDK 25 and Maven
 - Spring Boot 4.2.1
-- MySQL 8.4 with Spring Data JPA and Flyway (the only application database)
+- MySQL 8.4 with Spring Data JPA and Flyway (only application database)
 - Kafka for asynchronous domain events
-- Redis for short-lived driver location and cache data
-- Spring Security with HS256 JWT access tokens
+- Redis for short-lived driver location and cache
+- Spring Security with HS256 JWT access tokens and TOTP MFA
 
 ## Run locally (Windows CMD)
-From the repository root, start MySQL and Redis if they are not already running:
+From repository root, start MySQL and Redis if needed:
 
 ```cmd
 cd backend
 docker compose up -d mysql redis
 ```
 
-Set the environment variables in the same terminal (use your own secure JWT secret):
+Set environment variables (use a secure JWT secret):
 
 ```cmd
 set DB_URL=jdbc:mysql://localhost:3306/food_order_system?createDatabaseIfNotExist=true^&useSSL=false^&allowPublicKeyRetrieval=true^&serverTimezone=UTC
@@ -28,9 +28,13 @@ set REDIS_HOST=localhost
 set REDIS_PORT=6379
 ```
 
-If your local Kafka broker uses another listener, set `KAFKA_BOOTSTRAP_SERVERS` to that address. The Compose file intentionally does not install or replace Kafka.
+Optional integrations:
+- SMTP: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`
+- Twilio SMS: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`; user phone numbers must be E.164 format.
+- Razorpay: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`
+- Cloudinary: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 
-For first-time admin provisioning, set `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_USERNAME`, and `BOOTSTRAP_ADMIN_PASSWORD` before the first start. Use a strong password (at least 12 characters); remove these variables after the account is created.
+For first-time admin provisioning, set `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_USERNAME`, and `BOOTSTRAP_ADMIN_PASSWORD` (at least 12 characters) before first start. Remove them after provisioning.
 
 Run:
 
@@ -39,10 +43,9 @@ mvn clean verify
 mvn spring-boot:run
 ```
 
-The API listens on `http://localhost:8080`; health is available at `/actuator/health`. Flyway applies SQL migrations and Hibernate validates the schema. Do not change production schema mode to `update`.
+Health: `http://localhost:8080/actuator/health`. Flyway applies SQL migrations; Hibernate validates the schema. Do not use `ddl-auto=update` in production.
 
 ## Frontend
-In a separate terminal from the repository root:
 
 ```cmd
 cd frontend
@@ -50,10 +53,5 @@ npm ci
 npm run dev
 ```
 
-The Vite dev server uses port 3001 and proxies API requests to the backend.
-
-## Security and configuration
-Never commit JWT secrets, payment credentials, SMTP passwords, or Cloudinary keys. Configure optional integrations using environment variables. Do not expose the bootstrap admin password after initial provisioning.
-
-## Migration status
-The project is a working migration in progress, not yet a feature-complete replacement for every original microservice. The root README tracks remaining feature parity and integration testing.
+## Security
+Never commit JWT secrets, gateway credentials, SMTP/Twilio passwords, or Cloudinary keys. Keep webhook secrets private. Use sandbox credentials for integration tests.

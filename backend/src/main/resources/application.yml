@@ -77,3 +77,8 @@ app:
     password: ${BOOTSTRAP_ADMIN_PASSWORD:}
   frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:3001}
 
+
+twilio:
+  account-sid: ${TWILIO_ACCOUNT_SID:}
+  auth-token: ${TWILIO_AUTH_TOKEN:}
+  from-number: ${TWILIO_FROM_NUMBER:}
