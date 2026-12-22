@@ -152,6 +152,32 @@ class DeliveryOfferService {
     console.log(`[DeliveryOfferService] Successfully declined offer: ${orderId}`);
   }
 
+  async fetchDeliveryHistory(limit = 30): Promise<Array<{
+    orderId: string; restaurantName: string; pickupAddress: string;
+    deliveryAddress: string; payoutAmount: number; deliveryStatus: string; completedAt: string;
+  }>> {
+    const token = getAccessToken();
+    const response = await fetch(`/api/drivers/me/history?limit=${limit}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || !body.success) throw new Error(body.message || `HTTP ${response.status}`);
+    return body.data;
+  }
+
+  async fetchEarnings(): Promise<{
+    totalEarnings: number; totalDeliveries: number;
+    activeDeliveries: number; todaysEarnings: number;
+  }> {
+    const token = getAccessToken();
+    const response = await fetch('/api/drivers/me/earnings', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || !body.success) throw new Error(body.message || `HTTP ${response.status}`);
+    return body.data;
+  }
+
   async sendLocationPing(driverId: string, latitude: number, longitude: number, cityZone: string): Promise<void> {
     const token = getAccessToken();
     const headers: Record<string, string> = {
