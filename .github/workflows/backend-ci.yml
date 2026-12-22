@@ -25,6 +25,7 @@ jobs:
       DB_URL: jdbc:mysql://localhost:3306/food_order_system?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       DB_USERNAME: root
       DB_PASSWORD: root
+      JWT_SECRET: "ci-only-foodzie-signing-secret-rotate-never"
       SPRING_KAFKA_LISTENER_AUTO_STARTUP: "false"
     steps:
       - uses: actions/checkout@v4
