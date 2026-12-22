@@ -26,7 +26,7 @@ public class SecurityConfig {
    .authorizeHttpRequests(a->a
     .requestMatchers(HttpMethod.GET,"/api/delivery/drivers/*/offers/stream","/api/geocode").permitAll()
     .requestMatchers("/ws/track/**").permitAll()
-    .requestMatchers("/actuator/health","/actuator/info","/api/v1/health","/api/v1/auth/register","/api/v1/auth/login","/api/v1/auth/refresh","/api/restaurants/**","/api/search/**","/api/payments/webhook").permitAll()
+    .requestMatchers("/actuator/health","/actuator/info","/api/v1/health","/api/v1/auth/register","/api/v1/auth/login","/api/v1/auth/refresh","/api/v1/auth/password-reset","/api/v1/auth/password-reset/confirm","/api/restaurants/**","/api/search/**","/api/payments/webhook").permitAll()
     .anyRequest().authenticated())
    .oauth2ResourceServer(o->o.jwt(j->j.jwtAuthenticationConverter(jwtAuthenticationConverter))).build();
  }
