@@ -1,7 +1,7 @@
 # Backend — Foodzie Modular Monolith
 
 ## Stack
-- JDK 25, Spring Boot 4.2.0, Maven
+- JDK 25, Spring Boot 4.2.1, Maven
 - MySQL via Spring Data JPA (only application database)
 - Kafka via Spring Kafka for asynchronous domain events
 - Spring Security resource-server baseline; JWT issuer configuration must be supplied before enabling protected API flows.

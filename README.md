@@ -14,7 +14,7 @@ This repository is the in-progress conversion of the original Foodzie multi-serv
 ## Stack
 
 - JDK 25
-- Spring Boot 4.2.0
+- Spring Boot 4.2.1
 - Maven
 - MySQL 8.4
 - Kafka broker (connect the Kafka installation already running on your machine)
